@@ -51,6 +51,15 @@ jobs:
             $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
             $tabs = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
             Write-Host "Window: $($win.Current.Name) - $($tabs.Count) tab(s)"
+            if ($tabs.Count -eq 0) {
+              # fallback: focus the window and step through the tabs with Ctrl+Tab
+              Add-Type -AssemblyName System.Windows.Forms
+              Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);'
+              for ($k = 0; $k -lt 7; $k++) {
+                [void][W.U]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300
+                [System.Windows.Forms.SendKeys]::SendWait('^{TAB}'); Write-Host "  Ctrl+Tab $($k + 1)"; Start-Sleep -Seconds 2
+              }
+            }
             foreach ($t in $tabs) {
               Write-Host "  open tab: $($t.Current.Name)"
               try { ($t.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select() } catch { Write-Host "    (could not select: $($_.Exception.Message))" }
