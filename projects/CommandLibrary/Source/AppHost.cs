@@ -102,7 +102,8 @@ namespace AppTemplate
         internal MainForm Owner;
 
         public string ExePath        { get; internal set; }
-        public string LocalAppData   { get; internal set; }
+        public string LocalAppData   { get; internal set; }   // the app's local folder: %LOCALAPPDATA%\<AppDataFolder>, or the portable folder
+        public bool   PortableData   { get; internal set; }   // true: LocalAppData is <EXE folder>\<AppDataFolder> (Config/AppOptions.json)
         public string DataRoot       { get; internal set; }
         public string DataRootStatus { get; internal set; }  // Network | LocalFallback | LocalOnly
         public string Version        { get; internal set; }
@@ -659,6 +660,7 @@ namespace AppTemplate
         // ---------------- startup resolution ----------------
         void ResolveStartup()
         {
+            ApplyAppOptions(_runFiles);
             _localRoot = GetLocalAppDataRoot();
             try { if (!Directory.Exists(_localRoot)) Directory.CreateDirectory(_localRoot); } catch { }
 
@@ -678,7 +680,7 @@ namespace AppTemplate
             _ctx = new AppContext
             {
                 Owner = this,
-                ExePath = Application.ExecutablePath, LocalAppData = _localRoot,
+                ExePath = Application.ExecutablePath, LocalAppData = _localRoot, PortableData = (_portableRoot != null),
                 Version = _version, TemplateVersion = _templateVersion, Tier = _tier, Diagnostics = _diagnostics,
                 CanEditDefaults = (_tier != "User"), Theme = _theme     // admin password + developer build edit environments
             };
@@ -686,6 +688,8 @@ namespace AppTemplate
             _ctx.Log("INFO", "Startup", "Launched tier=" + _tier + " v" + _version + " template=" + (_templateVersion == "" ? "unknown" : _templateVersion) +
                                         " env='" + _activeName + "' root=" + _dataRootStatus);
             _ctx.Log("INFO", "Startup", "System: " + SystemFacts.Line());
+            if (_portableRoot != null) _ctx.Log("INFO", "Startup", "Portable data: " + _portableRoot);
+            if (_portableNote != null) _ctx.Log("WARN", "Startup", _portableNote);
             if (!ProjectIdentity.Ok)
                 _ctx.Log("WARN", "Identity", ProjectIdentity.FileName + " " + ProjectIdentity.Source +
                          " - running as '" + AppName + "' (AppData folder " + AppDataFolder + "). Add " + ProjectIdentity.FileName + " to the project root and rebuild.");
@@ -729,7 +733,7 @@ namespace AppTemplate
             if (_statusLabel != null)
                 _statusLabel.Text = "Environment: " + LabelOf(env) + "    Data: " +
                     (_dataRootStatus == "Network"       ? "shared (" + _ctx.SharedPath + ")" :
-                     _dataRootStatus == "LocalFallback" ? "local fallback (share unreachable)" : "local") +
+                     _dataRootStatus == "LocalFallback" ? "local fallback (share unreachable)" : (_portableRoot != null ? "portable (beside the EXE)" : "local")) +
                     "    v" + _version + TemplateLabel() + "    [" + _tier + "]";
         }
 
@@ -1013,8 +1017,33 @@ namespace AppTemplate
             return ok;
         }
 
+        // Portable data (template 1.2.1, opt-in per project): Config/AppOptions.json with
+        //   { "PortableData": true }
+        // keeps everything this app saves on a machine - environments, settings, logs,
+        // the picked environment - in <EXE folder>\<AppDataFolder> instead of
+        // %LOCALAPPDATA%\<AppDataFolder>, so copying the EXE with that folder carries it.
+        // Used only when that folder can be written; otherwise %LOCALAPPDATA% (logged).
+        static string _portableRoot, _portableNote;
+        static void ApplyAppOptions(Dictionary<string, string> files)
+        {
+            _portableRoot = null; _portableNote = null;
+            try
+            {
+                string json;
+                if (files == null || !files.TryGetValue("Config/AppOptions.json", out json)) return;
+                var o = new JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>;
+                if (o == null || !o.ContainsKey("PortableData") || !Convert.ToBoolean(o["PortableData"])) return;
+                string root = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), AppDataFolder);
+                if (ProbeWritable(root, 1500)) _portableRoot = root;
+                else _portableNote = "Portable data folder " + root + " cannot be written - using " +
+                                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder) + " on this machine.";
+            }
+            catch (Exception ex) { _portableNote = "Config/AppOptions.json could not be read: " + ex.Message; }
+        }
+
         static string GetLocalAppDataRoot()
         {
+            if (_portableRoot != null) return _portableRoot;
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder);
         }
 
@@ -1317,7 +1346,7 @@ namespace AppTemplate
             AddOpenItem(menu, "App folder  (Lite EXE, Build-App.cmd)", ExeDir());
             if (!SourceDir().Equals(ExeDir(), StringComparison.OrdinalIgnoreCase)) AddOpenItem(menu, "Source folder  (Config, Modules, VERSION, CHANGELOG)", SourceDir());
             AddOpenItem(menu, "Logs  (" + (_dataRootStatus == "Network" ? "shared" : "local") + ")", Path.Combine(_dataRoot ?? GetLocalAppDataRoot(), "Logs"));
-            AddOpenItem(menu, "AppData  (Settings, Extract)", GetLocalAppDataRoot());
+            AddOpenItem(menu, (_portableRoot != null ? "Portable data" : "AppData") + "  (Settings, Extract)", GetLocalAppDataRoot());
             menu.Closed += delegate { BeginInvoke((MethodInvoker)delegate { menu.Dispose(); }); };
             if (anchor != null) menu.Show(anchor, new Point(0, anchor.Height));
             else menu.Show(Cursor.Position);

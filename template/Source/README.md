@@ -391,8 +391,25 @@ Set the project's names in `Source\AppIdentity.json` (project-owned):
 `AppName` is the window title, dialog title and EXE product name; `ExeName`
 names the EXE, the archive and Extract zips; `AppDataFolder` is
 `%LOCALAPPDATA%\<AppDataFolder>` (it can be an innocuous name). `AppHost.cs`
-and the builder read it; nothing else needs renaming. Then make the
-project's own files:
+and the builder read it; nothing else needs renaming.
+
+**Portable data (template 1.2.1, opt-in).** A project that should carry its
+data with the EXE (a USB stick, a copy per domain) adds
+`Source\Config\AppOptions.json`:
+
+```json
+{ "PortableData": true }
+```
+
+Then the app's local folder is `<AppDataFolder>` **beside the EXE** instead of
+`%LOCALAPPDATA%` - settings, logs, the Lite EXE's environments and the
+project's own data all travel with it (`$App.LocalAppData` points there;
+`$App.PortableData` is `$true`). If that folder cannot be written (a
+read-only share), `%LOCALAPPDATA%` is used and Session.log says so. Add the
+folder to `.gitignore`: the developer EXE sits in the project folder. Without
+the file nothing changes.
+
+Then make the project's own files:
 
 | Project-owned file | What goes in it |
 |---|---|
@@ -453,6 +470,9 @@ errors with their full detail.
   Extract\         More > Extract output
   active.env       the environment you last picked on this machine (just a name)
 ```
+
+With `Config\AppOptions.json` `{ "PortableData": true }` the same folder is
+`<AppDataFolder>\` beside the EXE (see *Making it your own*).
 
 The only things ever written on a runtime machine are the **picked environment**,
 the **logs/data** under the resolved root and, with the admin password, the

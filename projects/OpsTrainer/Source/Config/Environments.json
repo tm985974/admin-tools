@@ -1,0 +1,23 @@
+{
+    "ActiveDefault": "Default",
+    "Environments": [
+        {
+            "Name": "Default",
+            "Label": "Default",
+            "SharedPath": "",
+            "IsDefault": true,
+            "Domain": "",
+            "OpsAdDomains": "",
+            "OpsStaleDays": 90,
+            "OpsCmSiteCode": "",
+            "OpsCmSiteServer": "",
+            "OpsCtxAdminAddress": "",
+            "OpsCtxStoreFrontOnly": false,
+            "OpsVcServers": "",
+            "OpsVcSnapshotDays": 3,
+            "FilterAsYouType": true,
+            "LogMaxKB": 5120,
+            "Notes": "One environment per domain you work in. Set the Domain (progress and answers are kept per domain) and the Discovery page (site code, Delivery Controller, vCenters)."
+        }
+    ]
+}

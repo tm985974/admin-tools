@@ -21,6 +21,7 @@ jobs:
           - projects\ADUserLookup
           - projects\CCMClientTS
           - projects\CommandLibrary
+          - projects\OpsTrainer
           - projects\PDubPaste
           - projects\RadminLicense
           - projects\RSLinxDriverManager

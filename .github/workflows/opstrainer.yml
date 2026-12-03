@@ -1,0 +1,72 @@
+# Ops Trainer: service tests in Windows PowerShell 5.1, then build the developer
+# EXE and start it: every tab is opened once (UI Automation) and Session.log must
+# have no ERROR lines. Nothing is published (a developer EXE contains the source).
+name: OpsTrainer check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'projects/OpsTrainer/**'
+      - 'template/Source/**'
+      - 'tools/Test-OpsTrainer.ps1'
+      - '.github/workflows/opstrainer.yml'
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Service tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & .\tools\Test-OpsTrainer.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Build developer EXE
+        shell: cmd
+        run: call "projects\OpsTrainer\Build-App.cmd" -NoLite -NoPause -Output "%RUNNER_TEMP%\ot\OpsTrainerDev.exe"
+
+      - name: Start it and open every tab
+        shell: powershell
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'ot'
+          $exe = Join-Path $dir 'OpsTrainerDev.exe'
+          $p = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+          $win = $null
+          for ($i = 0; $i -lt 60 -and -not $win; $i++) {
+            Start-Sleep -Seconds 1
+            $p.Refresh()
+            if ($p.HasExited) { break }
+            if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $win = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle) }
+          }
+          if (-not $win) { Write-Host "::error::the window did not appear (exited: $($p.HasExited))" }
+          else {
+            Start-Sleep -Seconds 3
+            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
+            $tabs = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+            Write-Host "Window: $($win.Current.Name) - $($tabs.Count) tab(s)"
+            foreach ($t in $tabs) {
+              Write-Host "  open tab: $($t.Current.Name)"
+              try { ($t.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select() } catch { Write-Host "    (could not select: $($_.Exception.Message))" }
+              Start-Sleep -Seconds 2
+            }
+          }
+          Start-Sleep -Seconds 2
+          $alive = -not $p.HasExited
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          $log = Get-ChildItem -Path $dir -Recurse -Filter 'Session.log' -ErrorAction SilentlyContinue | Select-Object -First 1
+          Write-Host "Data folder:"; Get-ChildItem -Path $dir -Recurse -Directory | ForEach-Object { '  ' + $_.FullName.Substring($dir.Length) }
+          if (-not $log) { Write-Host '::error::no Session.log written'; exit 1 }
+          Write-Host "---- $($log.FullName)"
+          $lines = Get-Content -LiteralPath $log.FullName
+          $lines | ForEach-Object { Write-Host $_ }
+          $errors = @($lines | Where-Object { $_ -match '\bERROR\b' })
+          if (-not $log.FullName.StartsWith((Join-Path $dir 'OpsTrainerData'))) { Write-Host '::error::Session.log is not in the portable folder beside the EXE'; exit 1 }
+          if (-not $alive) { Write-Host '::error::the app exited by itself'; exit 1 }
+          if (-not $win) { exit 1 }
+          if ($errors.Count) { $errors | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
+          Write-Host 'Started, every tab opened, no errors logged.'

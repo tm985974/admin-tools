@@ -13,3 +13,7 @@
 /out/
 # Old source kept by ToolBox > Update > Apply update
 /_Backup/
+# Portable data folders (Config/AppOptions.json PortableData) beside a developer EXE.
+# Discovery output holds account names, IPs and host names - never commit it.
+/projects/OpsTrainer/OpsTrainerData/
+*.opspack

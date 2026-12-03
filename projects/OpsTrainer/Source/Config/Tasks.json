@@ -1,0 +1,1283 @@
+{
+  "_note": "Shipped content from IT_Ops_Discovery_Master.xlsx. Keep the columns and the ID scheme (GEN-, AD-, CM-, CTX-, VC-). New rows are picked up by ID; your progress, notes and your own tasks are kept in the data folder, not here.",
+  "Tasks": [
+    {
+      "ID": "GEN-01",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Get access to existing documentation: network diagrams, runbooks, wiki/SharePoint, CMDB, password vault",
+      "Why": "Fastest way to learn the environment and see what previous admins already wrote down; tells you what is missing.",
+      "How": "Ask: manager, outgoing admin, team lead. Search SharePoint/Confluence/Teams for 'runbook', 'as-built', 'DR'.",
+      "Comments": "Treat old docs as 'claims to verify' — compare to what the discovery scripts actually find."
+    },
+    {
+      "ID": "GEN-02",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Confirm your admin accounts and access model for BOTH domains (separate admin account, PAW/jump box, MFA, vault checkout)",
+      "Why": "You need the right rights before anything else, and using a normal account for admin work is a common audit finding.",
+      "How": "Ask: manager / security team. Verify: whoami /groups on your admin account in each domain.",
+      "Comments": "Ask whether there is a tiering model (Tier 0 = DCs/PKI/AD-connected identity; Tier 1 = servers; Tier 2 = workstations)."
+    },
+    {
+      "ID": "GEN-03",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Identify monitoring/alerting tools and where alerts go (SCOM, PRTG, SolarWinds, Zabbix, Datadog, email DLs)",
+      "Why": "Daily checks should start from the alert console, not from scratch. You need to know what is watched and what is not.",
+      "How": "Ask the team; check for monitoring agents on servers (services list); check SMTP settings in vCenter/SCCM alerts.",
+      "Comments": "Ask to be added to all alert distribution lists for your four platforms."
+    },
+    {
+      "ID": "GEN-04",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Learn the change management process (CAB, standard vs normal vs emergency change, maintenance windows)",
+      "Why": "Patching DCs, upgrading SCCM, or rebooting Citrix controllers without a change record can get you in trouble.",
+      "How": "Ask manager / ITSM team. Get read access to the ticketing tool (ServiceNow, Jira SM, etc.).",
+      "Comments": "Find out the approved patch windows for servers in each domain."
+    },
+    {
+      "ID": "GEN-05",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Identify backup product and ownership (who backs up DCs, SQL DBs for SCCM/Citrix, VMs, vCenter appliance)",
+      "Why": "Your recovery options depend on this. Many teams assume 'someone else' backs it up.",
+      "How": "Ask backup admin. Confirm in backup console which job covers each server. Script: repadmin /showbackup (AD).",
+      "Comments": "Get a list: system/app → backup job → retention → last successful restore test."
+    },
+    {
+      "ID": "GEN-06",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Build an escalation/vendor contact list (Microsoft Premier/Unified, Citrix, Broadcom/VMware, hardware vendor, MSPs)",
+      "Why": "During an outage you need support contract numbers and contacts immediately.",
+      "How": "Ask manager / procurement. Check vendor portals for contract and entitlement IDs.",
+      "Comments": "Record contract end dates — they feed your yearly tasks."
+    },
+    {
+      "ID": "GEN-07",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Map how the 2 domains relate: same forest or separate forests, trust type/direction, which apps/users span both",
+      "Why": "Affects authentication, SCCM discovery, Citrix user access, and vCenter identity sources.",
+      "How": "Script: Discover-AD.ps1 (Forest.csv, Trusts.csv per domain). Ask: why are there two domains (merger, DMZ, prod/test, classified)?",
+      "Comments": "Drives everything else — understand this early."
+    },
+    {
+      "ID": "GEN-08",
+      "Area": "General / Cross-platform",
+      "Frequency": "1-Discovery",
+      "Task": "Inventory dependencies between platforms (vCenter hosts Citrix VDAs & SCCM servers; SCCM patches Citrix images; AD auth for all)",
+      "Why": "An outage in one platform breaks others. Knowing the chain speeds troubleshooting.",
+      "How": "Combine script outputs: VMs.csv (vCenter) vs Servers.csv (AD) vs SiteSystemServers.csv (SCCM) vs HostingConnections.csv (Citrix).",
+      "Comments": "Draw a simple diagram once you have the data."
+    },
+    {
+      "ID": "GEN-09",
+      "Area": "General / Cross-platform",
+      "Frequency": "2-Daily",
+      "Task": "Review overnight alerts, open tickets and any failed jobs across all four platforms",
+      "Why": "Catches problems before users report them.",
+      "How": "Manual: monitoring console + ticket queue + backup report email.",
+      "Comments": "Make this the first 15–30 minutes of the day."
+    },
+    {
+      "ID": "GEN-10",
+      "Area": "General / Cross-platform",
+      "Frequency": "3-Weekly",
+      "Task": "Update your own discovery notes / runbooks with what you learned this week",
+      "Why": "Turns learning into documentation that helps you (and the next person) later.",
+      "How": "Manual — keep in a shared location, not your desktop.",
+      "Comments": ""
+    },
+    {
+      "ID": "GEN-11",
+      "Area": "General / Cross-platform",
+      "Frequency": "4-Monthly",
+      "Task": "Patch review: read Microsoft Patch Tuesday notes, Citrix security bulletins, Broadcom VMSAs",
+      "Why": "Your four platforms are frequent attack targets; critical fixes sometimes need out-of-band action.",
+      "How": "Manual: MSRC update guide, support.citrix.com security bulletins, Broadcom VMware security advisories page.",
+      "Comments": "Subscribe to email notifications from each vendor."
+    },
+    {
+      "ID": "GEN-12",
+      "Area": "General / Cross-platform",
+      "Frequency": "6-Yearly",
+      "Task": "Review support lifecycle dates for every OS/product version in the environment",
+      "Why": "Unsupported versions get no security fixes and fail audits.",
+      "How": "Compare versions from all four scripts against vendor lifecycle pages (Microsoft Lifecycle, Citrix Product Matrix, Broadcom Product Lifecycle).",
+      "Comments": "Example: Windows Server 2016 extended support ends Jan 2027 — verify current dates on vendor sites."
+    },
+    {
+      "ID": "GEN-13",
+      "Area": "General / Cross-platform",
+      "Frequency": "6-Yearly",
+      "Task": "Disaster recovery plan review and tabletop exercise",
+      "Why": "Proves you can recover AD, SCCM, Citrix and vCenter in the right order.",
+      "How": "Manual with team. Recovery order is typically: vCenter/hosts → AD/DNS → SQL → SCCM/Citrix.",
+      "Comments": "Verify DR docs match current architecture from discovery."
+    },
+    {
+      "ID": "AD-01",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Forest & domain inventory: forest/domain names, functional levels, UPN suffixes, schema version",
+      "Why": "Baseline of what you own; functional level limits which features/OS versions are possible.",
+      "How": "Script: Discover-AD.ps1 → Forest.csv, Forest_Features.csv, <domain>\\Domain.csv. Manual: Get-ADForest, Get-ADDomain.",
+      "Comments": "Run once per forest if the 2 domains are separate forests (use -Domains with both names)."
+    },
+    {
+      "ID": "AD-02",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "FSMO role holders for each domain and forest",
+      "Why": "FSMO DCs are critical — PDC emulator is the time source, password-change authority and GPO edit target.",
+      "How": "Script: fsmo.txt per domain. Manual: netdom query fsmo",
+      "Comments": "Note which DC is PDC in each domain; patch/reboot it with extra care."
+    },
+    {
+      "ID": "AD-03",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Domain controller inventory: name, IP, site, OS, GC, RODC",
+      "Why": "You need to know every DC to monitor, patch and back them up.",
+      "How": "Script: DomainControllers.csv. Manual: Get-ADDomainController -Filter *",
+      "Comments": "Flag any DC on an OS that is near end of support."
+    },
+    {
+      "ID": "AD-04",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Trusts: between the 2 domains and any external/forest trusts",
+      "Why": "Trust problems cause cross-domain logon and resource access failures.",
+      "How": "Script: Trusts.csv. Manual: Get-ADTrust -Filter * ; Test: nltest /sc_verify:<otherdomain>",
+      "Comments": "Note direction, transitivity, selective authentication and SID filtering."
+    },
+    {
+      "ID": "AD-05",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Sites, subnets and site links",
+      "Why": "Controls which DC clients use and how replication flows. Missing subnets = clients authenticating to the wrong site.",
+      "How": "Script: Sites.csv, Subnets.csv, SiteLinks.csv. Manual: AD Sites and Services.",
+      "Comments": "Compare subnets to the real network ranges (ask network team). SCCM boundaries often mirror these."
+    },
+    {
+      "ID": "AD-06",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Replication health baseline",
+      "Why": "Replication failures cause inconsistent logons, GPO problems and lingering objects.",
+      "How": "Script: repadmin_replsummary.txt, repadmin_showrepl.csv. Manual: repadmin /replsummary",
+      "Comments": "Any 'largest delta' over a few hours or any failures = investigate now."
+    },
+    {
+      "ID": "AD-07",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "SYSVOL replication type (DFSR vs legacy FRS)",
+      "Why": "FRS is removed from current Windows Server — new DCs cannot be added until migrated to DFSR.",
+      "How": "Script: SYSVOL_dfsrmig_state.txt. Manual: dfsrmig /getglobalstate",
+      "Comments": "'Eliminated' state = DFSR. If not, this is a priority project."
+    },
+    {
+      "ID": "AD-08",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "DNS: zones, AD-integration, forwarders, conditional forwarders to the other domain, scavenging",
+      "Why": "AD depends on DNS; most 'AD problems' are actually DNS problems.",
+      "How": "Script: DNS_Zones.csv, DNS_Forwarders.csv, DNS_Scavenging.csv. Manual: DNS Manager or Get-DnsServerZone.",
+      "Comments": "Check that each domain can resolve the other (conditional forwarders or stub zones)."
+    },
+    {
+      "ID": "AD-09",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "DHCP servers, scopes and failover",
+      "Why": "Often owned by AD/server admins; a DHCP outage looks like a network outage.",
+      "How": "Script: DHCP_AuthorizedServers.csv. Manual: Get-DhcpServerv4Scope -ComputerName <server>; check failover config.",
+      "Comments": "Ask whether DHCP is yours or the network team's."
+    },
+    {
+      "ID": "AD-10",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Time synchronization hierarchy (PDC → external NTP)",
+      "Why": "Kerberos fails if clocks drift more than 5 minutes.",
+      "How": "Script: PDC_time_config.txt, time_monitor.txt. Manual: w32tm /query /status ; w32tm /monitor",
+      "Comments": "Only the forest-root PDC should point to an external NTP source; others use domain hierarchy."
+    },
+    {
+      "ID": "AD-11",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "OU structure, GPO inventory, unlinked/empty GPOs, blocked inheritance",
+      "Why": "GPOs control security settings for every machine; knowing the layout is key to troubleshooting.",
+      "How": "Script: OUs.csv, GPOs.csv, GPOs_Unlinked.csv, GPOReport_All.html. Manual: GPMC.",
+      "Comments": "Back up all GPOs before changing anything: Backup-GPO -All -Path <folder>."
+    },
+    {
+      "ID": "AD-12",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Privileged group membership (Domain/Enterprise/Schema Admins, Administrators, Operators, DnsAdmins)",
+      "Why": "These accounts can take over the domain. Over-membership is the #1 AD security risk.",
+      "How": "Script: PrivilegedGroupMembers.csv, Users_AdminCount1.csv.",
+      "Comments": "Schema Admins and Enterprise Admins should normally be empty. Ask about each member."
+    },
+    {
+      "ID": "AD-13",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Service accounts: accounts with SPNs, gMSAs, password-never-expires accounts",
+      "Why": "Service accounts break apps if changed carelessly; old ones with weak passwords are attack targets (Kerberoasting).",
+      "How": "Script: Users_WithSPN_ServiceAccts.csv, gMSA_MSA.csv, Users_PwdNeverExpires.csv.",
+      "Comments": "Ask owners before touching. Build a list: account → app → server → owner."
+    },
+    {
+      "ID": "AD-14",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Password & lockout policies (default + fine-grained)",
+      "Why": "Drives help-desk volume and security posture.",
+      "How": "Script: PasswordPolicy_Default.csv, PasswordPolicy_FGPP.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-15",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "krbtgt password last-set date",
+      "Why": "An old krbtgt password increases the impact of a compromise (golden ticket).",
+      "How": "Script: krbtgt.csv.",
+      "Comments": "If years old, plan a controlled reset (see Yearly task)."
+    },
+    {
+      "ID": "AD-16",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Recycle Bin, tombstone lifetime and DC backup status",
+      "Why": "Decides how you recover a deleted user/OU and how old a backup can be and still be usable.",
+      "How": "Script: Forest_Features.csv, repadmin_showbackup.txt. Manual: Get-ADOptionalFeature 'Recycle Bin Feature'",
+      "Comments": "If Recycle Bin is disabled, ask to enable it (one-way change, low risk)."
+    },
+    {
+      "ID": "AD-17",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "LAPS (Windows LAPS or legacy) deployment",
+      "Why": "Unique local admin passwords stop lateral movement.",
+      "How": "Script: Forest_Features.csv (schema check). Manual: check a computer object for msLAPS-Password / ms-Mcs-AdmPwd attribute.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-18",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "AD Certificate Services (CAs, templates, cert expiry)",
+      "Why": "Expired CA or DC certificates break LDAPS, smart cards, Wi-Fi/VPN auth, SCCM HTTPS.",
+      "How": "Script: PKI_EnterpriseCAs.csv. Manual: certsrv.msc / pkiview.msc on the CA.",
+      "Comments": "PKI is Tier 0 — ask who owns it."
+    },
+    {
+      "ID": "AD-19",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Hybrid identity: Entra Connect / Cloud Sync",
+      "Why": "If accounts sync to Microsoft 365/Entra ID, AD changes flow to the cloud.",
+      "How": "Script: EntraConnect_Accounts.csv. Ask: where is the sync server, which OUs are in scope?",
+      "Comments": "Treat the sync server as Tier 0."
+    },
+    {
+      "ID": "AD-20",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Object counts, stale users/computers, server list by OS",
+      "Why": "Shows the cleanup backlog and the server estate you support.",
+      "How": "Script: ObjectCounts.csv, Users_Stale_90d.csv, Computers_Stale_90d.csv, Computers_ByOS.csv, Servers.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-21",
+      "Area": "Active Directory",
+      "Frequency": "1-Discovery",
+      "Task": "Learn the joiner/mover/leaver (account lifecycle) process",
+      "Why": "Most AD tickets are account requests; doing them inconsistently creates security gaps.",
+      "How": "Ask help desk / HR / manager. Look for provisioning scripts or an IAM tool.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-22",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Domain controller health check (dcdiag)",
+      "Why": "Detects DNS, replication, service and SYSVOL problems early.",
+      "How": "Manual: dcdiag /e /q (errors only, all DCs in forest). Run in each forest.",
+      "Comments": "Clean output = healthy. Automate as a scheduled task that emails results."
+    },
+    {
+      "ID": "AD-23",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Replication status",
+      "Why": "Replication failures grow worse over time and can lead to lingering objects past tombstone lifetime.",
+      "How": "Manual: repadmin /replsummary ; repadmin /showrepl * /errorsonly",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-24",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Review DC event logs: Directory Service, DNS Server, DFS Replication, System",
+      "Why": "Errors here are early warning of bigger failures.",
+      "How": "Manual: Event Viewer or Get-WinEvent -ComputerName <dc> -FilterHashtable @{LogName='Directory Service';Level=1,2;StartTime=(Get-Date).AddDays(-1)}",
+      "Comments": "Best done through central log collection/SIEM if available."
+    },
+    {
+      "ID": "AD-25",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Account lockouts and failed logons",
+      "Why": "Spikes can mean an attack or a service using an old password.",
+      "How": "Manual: Search-ADAccount -LockedOut ; Event ID 4740 on the PDC emulator. Tool: Microsoft Account Lockout Status (LockoutStatus.exe).",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-26",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Watch for privileged group changes",
+      "Why": "Unexpected additions to admin groups are a sign of compromise.",
+      "How": "Event IDs 4728/4732/4756 on DCs, or compare PrivilegedGroupMembers.csv to yesterday's.",
+      "Comments": "Good candidate for a SIEM alert."
+    },
+    {
+      "ID": "AD-27",
+      "Area": "Active Directory",
+      "Frequency": "2-Daily",
+      "Task": "Confirm DC/system-state backups succeeded",
+      "Why": "Without a recent backup you cannot recover a failed forest.",
+      "How": "Backup console report; repadmin /showbackup *",
+      "Comments": "Backups must be newer than the tombstone lifetime."
+    },
+    {
+      "ID": "AD-28",
+      "Area": "Active Directory",
+      "Frequency": "3-Weekly",
+      "Task": "DC disk space (NTDS, SYSVOL, logs) and service status",
+      "Why": "A full disk on a DC stops AD.",
+      "How": "Manual: Get-CimInstance Win32_LogicalDisk -ComputerName <dc>. Check NTDS, Netlogon, DNS, KDC, DFSR services.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-29",
+      "Area": "Active Directory",
+      "Frequency": "3-Weekly",
+      "Task": "Review recently changed GPOs",
+      "Why": "Unexpected GPO changes cause widespread issues.",
+      "How": "Manual: Get-GPO -All | Sort ModificationTime -Desc | Select -First 20",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-30",
+      "Area": "Active Directory",
+      "Frequency": "4-Monthly",
+      "Task": "Patch domain controllers (staggered, one at a time)",
+      "Why": "DCs are the highest-value targets; patches fix critical Kerberos/Netlogon issues.",
+      "How": "Via SCCM/WSUS or manual. Patch one DC per site, verify dcdiag/repadmin, then the next. Never all at once.",
+      "Comments": "Read the release notes — some patches change Kerberos/NTLM behaviour in phases."
+    },
+    {
+      "ID": "AD-31",
+      "Area": "Active Directory",
+      "Frequency": "4-Monthly",
+      "Task": "Stale account cleanup (disable, move to a holding OU, delete after a waiting period)",
+      "Why": "Reduces attack surface and license costs.",
+      "How": "Script: Users_Stale_90d.csv / Computers_Stale_90d.csv. Manual: Search-ADAccount -AccountInactive -TimeSpan 90.00:00:00",
+      "Comments": "Get the process approved first; exclude service accounts."
+    },
+    {
+      "ID": "AD-32",
+      "Area": "Active Directory",
+      "Frequency": "4-Monthly",
+      "Task": "Review privileged group membership with managers",
+      "Why": "Access creep happens; auditors will ask for evidence.",
+      "How": "Script: PrivilegedGroupMembers.csv. Send to owners for approval.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-33",
+      "Area": "Active Directory",
+      "Frequency": "4-Monthly",
+      "Task": "DNS health: stale records, scavenging working, forwarders reachable",
+      "Why": "Stale records send users to the wrong server.",
+      "How": "Manual: DNS Manager; Get-DnsServerScavenging; Resolve-DnsName tests to the other domain.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-34",
+      "Area": "Active Directory",
+      "Frequency": "4-Monthly",
+      "Task": "Certificate expiry check (DC certs, LDAPS, CA certs, CRL publication)",
+      "Why": "Expired certs cause sudden authentication outages.",
+      "How": "Manual: pkiview.msc; Get-ChildItem Cert:\\LocalMachine\\My on DCs (DaysLeft).",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-35",
+      "Area": "Active Directory",
+      "Frequency": "5-Quarterly",
+      "Task": "Test restores: recover a deleted object from Recycle Bin; restore a DC system-state backup in an isolated lab",
+      "Why": "A backup you haven't restored is not proven.",
+      "How": "Manual: Get-ADObject -Filter 'isDeleted -eq $true' -IncludeDeletedObjects | Restore-ADObject (test object only).",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-36",
+      "Area": "Active Directory",
+      "Frequency": "5-Quarterly",
+      "Task": "Run an AD security assessment",
+      "Why": "Finds misconfigurations attackers use (delegation, ACLs, old protocols).",
+      "How": "Tools: PingCastle, Purple Knight, or Microsoft's on-demand assessment (if you have Unified Support). Get approval before running.",
+      "Comments": "Track findings over time."
+    },
+    {
+      "ID": "AD-37",
+      "Area": "Active Directory",
+      "Frequency": "5-Quarterly",
+      "Task": "Review service accounts and SPNs; migrate to gMSA where possible",
+      "Why": "Old service accounts with static passwords are a common breach path.",
+      "How": "Script: Users_WithSPN_ServiceAccts.csv, gMSA_MSA.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-38",
+      "Area": "Active Directory",
+      "Frequency": "6-Yearly",
+      "Task": "Reset the krbtgt password (twice, with full replication between resets)",
+      "Why": "Limits the impact of stolen Kerberos tickets.",
+      "How": "Use Microsoft's published krbtgt reset script/guidance. Wait for replication (and longer than max ticket lifetime) between the two resets.",
+      "Comments": "Many orgs do this every 180 days. Do it in a change window."
+    },
+    {
+      "ID": "AD-39",
+      "Area": "Active Directory",
+      "Frequency": "6-Yearly",
+      "Task": "Review forest recovery plan / AD DR documentation",
+      "Why": "Full forest recovery is rare but catastrophic if unplanned.",
+      "How": "Microsoft 'AD Forest Recovery Guide'. Manual tabletop with team.",
+      "Comments": ""
+    },
+    {
+      "ID": "AD-40",
+      "Area": "Active Directory",
+      "Frequency": "6-Yearly",
+      "Task": "Review DC OS versions and functional levels for upgrade",
+      "Why": "Keeps you on supported OS and enables new security features.",
+      "How": "Script: DomainControllers.csv vs Microsoft lifecycle.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-01",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Site hierarchy: CAS/primary/secondary sites, site codes, CM version and build",
+      "Why": "Tells you the scope and whether the version is still supported (each Current Branch release is supported ~18 months).",
+      "How": "Script: Discover-SCCM.ps1 → Sites.csv. Console: Administration > Site Configuration > Sites; Updates and Servicing.",
+      "Comments": "Is there one hierarchy managing both domains, or one per domain?"
+    },
+    {
+      "ID": "CM-02",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Site system servers and roles (MP, DP, SUP, Reporting, SMS Provider, PXE, CMG)",
+      "Why": "You need to know where each role lives for troubleshooting and patching.",
+      "How": "Script: SiteSystemServers.csv, SiteRoles.csv. Console: Administration > Site Configuration > Servers and Site System Roles.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-03",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Site database: SQL server, instance, DB name, SQL version, backups, index maintenance",
+      "Why": "SCCM performance and recovery depend on SQL.",
+      "How": "Script: SiteDefinition_SQL.csv. Ask DBA: who backs up the CM DB, and is index maintenance (e.g. Ola Hallengren) scheduled?",
+      "Comments": "SQL version must be supported by your CM version."
+    },
+    {
+      "ID": "CM-04",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Site maintenance tasks incl. 'Backup Site Server'",
+      "Why": "Built-in cleanup and backup tasks keep the DB healthy.",
+      "How": "Script: SiteMaintenanceTasks.csv. Console: Administration > Site Configuration > Sites > Site Maintenance.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-05",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Discovery methods and AD forests configured (both domains?)",
+      "Why": "If the second domain isn't discovered, those machines won't get clients or patches.",
+      "How": "Script: DiscoveryMethods.csv, ADForests.csv. Console: Administration > Hierarchy Configuration.",
+      "Comments": "Cross-forest management needs the forest added and accounts with rights there."
+    },
+    {
+      "ID": "CM-06",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Boundaries and boundary groups",
+      "Why": "Controls which DP/MP/SUP a client uses. Wrong boundaries = slow or failed content downloads.",
+      "How": "Script: Boundaries.csv, BoundaryGroups.csv. Console: Administration > Hierarchy Configuration > Boundaries.",
+      "Comments": "Compare with AD Subnets.csv."
+    },
+    {
+      "ID": "CM-07",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Client settings, client push settings, client install method",
+      "Why": "Defines client behavior (inventory schedules, restart behavior, software center).",
+      "How": "Script: ClientSettings.csv, ClientPush.csv. Console: Administration > Client Settings.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-08",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Accounts used by CM (Network Access, Client Push, Domain Join, reporting) and RBAC admin users",
+      "Why": "Changing an account password without updating CM breaks deployments/OSD.",
+      "How": "Script: CMAccounts_NAA_Push_etc.csv, AdminUsers_RBAC.csv. Console: Administration > Security > Accounts / Administrative Users.",
+      "Comments": "If HTTPS/Enhanced HTTP is used, the Network Access Account may not be needed."
+    },
+    {
+      "ID": "CM-09",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Collections, refresh types and maintenance windows",
+      "Why": "Too many incremental collections slow the site; maintenance windows control when patches/reboots happen.",
+      "How": "Script: Collections.csv, MaintenanceWindows.csv.",
+      "Comments": "Learn naming conventions and which collections are used for patch rings."
+    },
+    {
+      "ID": "CM-10",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Software update setup: SUPs, products/classifications, ADRs, deployment packages",
+      "Why": "Patching is usually the most visible SCCM job.",
+      "How": "Script: SoftwareUpdatePoints.csv, ADRs.csv, SoftwareUpdateGroups.csv, SUP_DeploymentPackages.csv.",
+      "Comments": "Ask about the patch rings (pilot → prod) and timing after Patch Tuesday."
+    },
+    {
+      "ID": "CM-11",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Distribution points, DP groups, PXE and pull DPs",
+      "Why": "Content distribution failures stop app installs, patches and OSD.",
+      "How": "Script: DistributionPoints.csv, DistributionPointInfo.csv, DPGroups.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-12",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Applications, packages and deployments",
+      "Why": "Shows what software you deliver and to whom.",
+      "How": "Script: Applications.csv, Packages.csv, Deployments.csv.",
+      "Comments": "Find out where the source content share is (PkgSourcePath)."
+    },
+    {
+      "ID": "CM-13",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "OS deployment: task sequences, boot images, OS images, ADK version",
+      "Why": "Imaging breaks when ADK, boot images and CM versions don't match.",
+      "How": "Script: TaskSequences.csv, BootImages.csv, OSImages.csv. Check ADK version in Programs & Features on the site server.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-14",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Client health baseline: active/inactive, client versions, OS spread",
+      "Why": "Shows how many machines are actually managed.",
+      "How": "Script: Devices_AllSystems.csv, ClientVersions.csv. Console: Monitoring > Client Status.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-15",
+      "Area": "SCCM / MECM",
+      "Frequency": "1-Discovery",
+      "Task": "Cloud: Cloud Management Gateway, co-management with Intune, tenant attach",
+      "Why": "Changes how internet clients are managed and which workloads Intune owns.",
+      "How": "Script: CloudManagementGateway.csv, CoManagement.csv. Console: Administration > Cloud Services.",
+      "Comments": "CMG certificates expire — note the date."
+    },
+    {
+      "ID": "CM-16",
+      "Area": "SCCM / MECM",
+      "Frequency": "2-Daily",
+      "Task": "Site and component status",
+      "Why": "Red components mean something in the site is failing.",
+      "How": "Console: Monitoring > System Status > Site Status / Component Status. Script: StatusMessages_Errors_24h.csv.",
+      "Comments": "Logs on site server: <CM install>\\Logs (use CMTrace)."
+    },
+    {
+      "ID": "CM-17",
+      "Area": "SCCM / MECM",
+      "Frequency": "2-Daily",
+      "Task": "Content distribution status",
+      "Why": "Failed content = failed deployments.",
+      "How": "Console: Monitoring > Distribution Status > Content Status. Log: distmgr.log, PkgXferMgr.log.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-18",
+      "Area": "SCCM / MECM",
+      "Frequency": "2-Daily",
+      "Task": "Check deployment failures for in-flight software/patch deployments",
+      "Why": "Catch problems in pilot before they hit everyone.",
+      "How": "Console: Monitoring > Deployments. Script: Deployments.csv (NumberErrors).",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-19",
+      "Area": "SCCM / MECM",
+      "Frequency": "2-Daily",
+      "Task": "Confirm site backup succeeded",
+      "Why": "Needed for site recovery.",
+      "How": "Log: smsbkup.log on site server; check backup folder date.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-20",
+      "Area": "SCCM / MECM",
+      "Frequency": "3-Weekly",
+      "Task": "Inbox backlog and site server disk space",
+      "Why": "Backlogged inboxes indicate processing problems.",
+      "How": "Manual: check file counts under <CM install>\\inboxes (auth\\dataldr.box, statmgr.box etc.). Script: SiteServer_Disks.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-21",
+      "Area": "SCCM / MECM",
+      "Frequency": "3-Weekly",
+      "Task": "Client health review (inactive clients, failed installs)",
+      "Why": "Unmanaged machines miss patches.",
+      "How": "Console: Monitoring > Client Status; client logs ccmsetup.log, ClientIDManagerStartup.log, LocationServices.log.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-22",
+      "Area": "SCCM / MECM",
+      "Frequency": "4-Monthly",
+      "Task": "Patch Tuesday cycle: verify ADR ran, deploy to pilot, then production rings; compliance reporting",
+      "Why": "Core monthly responsibility.",
+      "How": "Console: Software Library > Software Updates; ADR last run. Logs: wsyncmgr.log, ruleengine.log; client WUAHandler.log, UpdatesDeployment.log.",
+      "Comments": "Patch Tuesday = 2nd Tuesday of the month."
+    },
+    {
+      "ID": "CM-23",
+      "Area": "SCCM / MECM",
+      "Frequency": "4-Monthly",
+      "Task": "WSUS/SUP maintenance: decline superseded/expired updates, WSUS cleanup, WSUS DB reindex",
+      "Why": "A bloated WSUS DB causes scan failures across all clients.",
+      "How": "Console: Software Update Point Component Properties > WSUS Maintenance. Microsoft's WSUS reindex SQL script.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-24",
+      "Area": "SCCM / MECM",
+      "Frequency": "4-Monthly",
+      "Task": "Clean up old update groups, unused collections, expired apps",
+      "Why": "Keeps the console usable and the site fast.",
+      "How": "Script: SoftwareUpdateGroups.csv, Collections.csv (MemberCount 0), Applications.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-25",
+      "Area": "SCCM / MECM",
+      "Frequency": "5-Quarterly",
+      "Task": "Install CM Current Branch updates (in-console) after prerequisite check",
+      "Why": "Keeps the site supported; versions go out of support ~18 months after release.",
+      "How": "Console: Administration > Updates and Servicing > Run prerequisite check > Install. Log: CMUpdate.log.",
+      "Comments": "Back up the site and DB first. Read the release notes."
+    },
+    {
+      "ID": "CM-26",
+      "Area": "SCCM / MECM",
+      "Frequency": "5-Quarterly",
+      "Task": "Update ADK/WinPE and boot images to match CM version",
+      "Why": "OSD fails when versions mismatch.",
+      "How": "Check supported ADK for your CM version on Microsoft Learn; update boot images afterwards.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-27",
+      "Area": "SCCM / MECM",
+      "Frequency": "5-Quarterly",
+      "Task": "Review RBAC admins and CM service accounts",
+      "Why": "SCCM admin = admin on every managed machine; must be tightly controlled.",
+      "How": "Script: AdminUsers_RBAC.csv, CMAccounts_NAA_Push_etc.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-28",
+      "Area": "SCCM / MECM",
+      "Frequency": "6-Yearly",
+      "Task": "Renew certificates (PKI client/server certs, CMG server cert, DP certs)",
+      "Why": "Expired certs stop HTTPS client communication.",
+      "How": "Script: CloudManagementGateway.csv (CertificateExpirationDate); certlm.msc on site systems.",
+      "Comments": ""
+    },
+    {
+      "ID": "CM-29",
+      "Area": "SCCM / MECM",
+      "Frequency": "6-Yearly",
+      "Task": "Site recovery test / review recovery documentation",
+      "Why": "Proves you can rebuild the site from backup.",
+      "How": "Microsoft Learn: 'Recover a Configuration Manager site'. Test in lab.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-01",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Deployment model: on-prem CVAD (which version, LTSR or CR) vs Citrix Cloud/DaaS; how many sites/zones",
+      "Why": "Determines where you manage things and your upgrade/support path.",
+      "How": "Script: Discover-Citrix.ps1 → Site.csv, Controllers.csv, Zones.csv. Ask: is Citrix Cloud used?",
+      "Comments": "One site per domain, or one site serving both?"
+    },
+    {
+      "ID": "CTX-02",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Delivery Controllers and site database (SQL server, HA method)",
+      "Why": "Controllers broker every session; if the DB is down, only Local Host Cache keeps things running.",
+      "How": "Script: Controllers.csv, SiteDB_Connection.csv. Studio: Configuration > Controllers.",
+      "Comments": "Check Local Host Cache is enabled (Site.csv)."
+    },
+    {
+      "ID": "CTX-03",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Licensing: license server, edition, model, expiry and Customer Success Services date",
+      "Why": "Expired licenses or subscription stop new connections or upgrades.",
+      "How": "Script: Site.csv. Manual: Citrix License Administration Console / citrix.com account.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-04",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "StoreFront servers, stores, Receiver for Web sites, gateways configured",
+      "Why": "StoreFront is the user front door; misconfiguration = no apps for users.",
+      "How": "Script: run Discover-Citrix.ps1 on a StoreFront server (SF_*.csv). Console: Citrix StoreFront management console.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-05",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "NetScaler / Citrix Gateway: version/build, HA pair, virtual servers, SSL certs",
+      "Why": "External access path; frequent target of critical vulnerabilities.",
+      "How": "Manual (NetScaler CLI): show ns version ; show ha node ; show vpn vserver ; show ssl certKey ; show lb vserver",
+      "Comments": "Check build against latest Citrix security bulletins immediately."
+    },
+    {
+      "ID": "CTX-06",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Hosting connections and resources (to which vCenter, with which service account, storage/networks)",
+      "Why": "MCS power management and provisioning depend on this link to vCenter.",
+      "How": "Script: HostingConnections.csv, HostingConnections_Detail.csv, HostingUnits_Resources.csv.",
+      "Comments": "Ties directly to your vCenter admin role — note the service account and its vCenter role."
+    },
+    {
+      "ID": "CTX-07",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Provisioning method: MCS (machine catalogs from master image) or PVS (vDisks)",
+      "Why": "Determines how you patch and update images.",
+      "How": "Script: MCS_ProvisioningSchemes.csv, MachineCatalogs.csv (ProvisioningType). If PVS: PVS console / Citrix.PVS.SnapIn.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-08",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Master/golden images: which VMs, OS, who patches them, update procedure",
+      "Why": "Image updates are the main monthly Citrix change.",
+      "How": "Script: MCS_ProvisioningSchemes.csv (MasterImageVM). Ask previous admin for the image runbook.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-09",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Machine catalogs, delivery groups, published apps/desktops, access & entitlement rules",
+      "Why": "This is what users actually get.",
+      "How": "Script: MachineCatalogs.csv, DeliveryGroups.csv, PublishedApps.csv, AccessPolicyRules.csv, EntitlementRules.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-10",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "VDA inventory and versions",
+      "Why": "Mismatched/old VDAs cause registration and feature problems.",
+      "How": "Script: Machines.csv, VDA_Versions.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-11",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "User profiles and policies: Citrix Profile Management / FSLogix, WEM, Citrix policies (Studio or GPO)",
+      "Why": "Most logon/user experience tickets trace to profiles and policies.",
+      "How": "Ask; check GPOReport_All.html for Citrix/FSLogix settings; Studio > Policies.",
+      "Comments": "Find where profile containers are stored and how big they are."
+    },
+    {
+      "ID": "CTX-12",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Reboot schedules and power management",
+      "Why": "Controls daily VDA reboots and capacity.",
+      "How": "Script: RebootSchedules.csv, DeliveryGroups.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-13",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Monitoring: Director, Citrix Analytics, third-party (ControlUp, uberAgent)",
+      "Why": "Director is the main troubleshooting tool for user sessions.",
+      "How": "Ask; browse to https://<director-server>/Director.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-14",
+      "Area": "Citrix",
+      "Frequency": "1-Discovery",
+      "Task": "Citrix admins and recent configuration changes",
+      "Why": "Know who else can change the site and what changed recently.",
+      "How": "Script: Administrators.csv, ConfigLog_Last30Days.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-15",
+      "Area": "Citrix",
+      "Frequency": "2-Daily",
+      "Task": "Check unregistered and maintenance-mode machines",
+      "Why": "Unregistered VDAs reduce capacity and cause launch failures.",
+      "How": "Script: Machines_Unregistered_PoweredOn.csv, Machines_InMaintenance.csv. Manual: Get-BrokerMachine -RegistrationState Unregistered",
+      "Comments": "Common causes: DNS, time skew, VDA can't reach controllers (port 80/443), failed reboot."
+    },
+    {
+      "ID": "CTX-16",
+      "Area": "Citrix",
+      "Frequency": "2-Daily",
+      "Task": "Review Director dashboard: failed connections, logon duration, session counts",
+      "Why": "Spot user-affecting problems early.",
+      "How": "Director > Dashboard / Trends.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-17",
+      "Area": "Citrix",
+      "Frequency": "2-Daily",
+      "Task": "Controller and broker service health",
+      "Why": "If brokering fails, nobody connects.",
+      "How": "Manual: Get-BrokerServiceStatus ; check Citrix services on each controller; Studio site status.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-18",
+      "Area": "Citrix",
+      "Frequency": "2-Daily",
+      "Task": "StoreFront and Gateway availability (test logon, VIP state)",
+      "Why": "Front door must be up.",
+      "How": "Manual: test external/internal logon; NetScaler 'show lb vserver' state UP.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-19",
+      "Area": "Citrix",
+      "Frequency": "3-Weekly",
+      "Task": "Verify reboot schedules ran and capacity is OK",
+      "Why": "Failed reboots leave machines in a bad state.",
+      "How": "Script: RebootSchedules.csv; Director machine view.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-20",
+      "Area": "Citrix",
+      "Frequency": "3-Weekly",
+      "Task": "License usage review",
+      "Why": "Avoid running out of licenses.",
+      "How": "Script: Site.csv (LicensedSessionsActive, PeakConcurrentLicenseUsers); License console.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-21",
+      "Area": "Citrix",
+      "Frequency": "4-Monthly",
+      "Task": "Patch master image(s) and roll out (MCS update or PVS new vDisk version); keep previous version for rollback",
+      "Why": "Keeps VDAs secure; this is the main Citrix monthly change.",
+      "How": "MCS: snapshot master → Studio 'Update Machines' (or Set-ProvSchemeMetadata/Publish-ProvMasterVMImage). PVS: new vDisk version → test → production.",
+      "Comments": "Typically follows the SCCM patch cycle. Test with a small group first."
+    },
+    {
+      "ID": "CTX-22",
+      "Area": "Citrix",
+      "Frequency": "4-Monthly",
+      "Task": "Patch Citrix infrastructure servers one at a time (controllers, StoreFront, Director, license server)",
+      "Why": "Keeps the core supported and secure without an outage.",
+      "How": "SCCM or manual; drain/patch/reboot one server at a time.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-23",
+      "Area": "Citrix",
+      "Frequency": "4-Monthly",
+      "Task": "Certificate expiry check (Gateway, StoreFront, controllers, Director)",
+      "Why": "An expired Gateway certificate blocks all external users.",
+      "How": "Script: LocalCerts_<server>.csv. NetScaler: show ssl certKey (Days to expiration).",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-24",
+      "Area": "Citrix",
+      "Frequency": "4-Monthly",
+      "Task": "Verify site database backups",
+      "Why": "Needed to recover the site config.",
+      "How": "Ask DBA / check backup console for the Site, Monitoring and Logging databases.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-25",
+      "Area": "Citrix",
+      "Frequency": "5-Quarterly",
+      "Task": "Review Citrix security bulletins and LTSR cumulative updates; upgrade NetScaler firmware as needed",
+      "Why": "NetScaler has had several critical, actively exploited vulnerabilities.",
+      "How": "support.citrix.com security bulletins; Citrix Product Matrix for lifecycle.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-26",
+      "Area": "Citrix",
+      "Frequency": "5-Quarterly",
+      "Task": "Test Local Host Cache / controller failover and DR",
+      "Why": "Confirms users can still connect if SQL or a controller fails.",
+      "How": "Planned test in a change window.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-27",
+      "Area": "Citrix",
+      "Frequency": "5-Quarterly",
+      "Task": "Clean up unused apps, delivery groups, old catalogs and snapshots",
+      "Why": "Reduces clutter and storage.",
+      "How": "Script: PublishedApps.csv, DeliveryGroups.csv, MachineCatalogs.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-28",
+      "Area": "Citrix",
+      "Frequency": "6-Yearly",
+      "Task": "License and Customer Success Services renewal",
+      "Why": "Lapsed CSS blocks upgrades to new versions.",
+      "How": "Citrix account / procurement.",
+      "Comments": ""
+    },
+    {
+      "ID": "CTX-29",
+      "Area": "Citrix",
+      "Frequency": "6-Yearly",
+      "Task": "Plan version upgrade (stay on supported LTSR/CR)",
+      "Why": "Old versions lose support and security fixes.",
+      "How": "Citrix Product Matrix lifecycle dates vs Controllers.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-01",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "vCenter inventory: version/build, appliance (VCSA), SSO domain, Enhanced Linked Mode, number of vCenters",
+      "Why": "Base of all virtualization admin; version decides support and features.",
+      "How": "Script: Discover-vCenter.ps1 → vCenter.csv. VAMI: https://<vcsa>:5480 (Summary).",
+      "Comments": "Is there one vCenter per domain or one shared?"
+    },
+    {
+      "ID": "VC-02",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Licensing and support entitlement (Broadcom subscription), expiry dates",
+      "Why": "VMware licensing changed to subscription under Broadcom; expired support blocks patches.",
+      "How": "Script: Licenses.csv. Broadcom Support Portal for contracts.",
+      "Comments": "Ask procurement about renewal dates."
+    },
+    {
+      "ID": "VC-03",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Datacenters and clusters: HA, admission control, DRS, EVC, vSAN",
+      "Why": "Cluster settings decide what happens when a host fails.",
+      "How": "Script: Clusters.csv. vSphere Client: Cluster > Configure.",
+      "Comments": "HA disabled or admission control off = risk."
+    },
+    {
+      "ID": "VC-04",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "ESXi hosts: version/build, hardware model, serial, BIOS, CPU/memory usage",
+      "Why": "Needed for patching, hardware support and capacity.",
+      "How": "Script: Hosts.csv. Check against Broadcom Compatibility Guide.",
+      "Comments": "Note the out-of-band management (iDRAC/iLO/XClarity) addresses too."
+    },
+    {
+      "ID": "VC-05",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Host networking: vSwitches/vDS, port groups, VLANs, VMkernel adapters (mgmt, vMotion, storage)",
+      "Why": "Most VM connectivity issues are port group/VLAN problems.",
+      "How": "Script: vSwitch_Standard.csv, vSwitch_Distributed.csv, PortGroups.csv, Hosts_VMkernel.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-06",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Storage: datastores, type (VMFS/NFS/vSAN/vVols), capacity, free %, HBAs, storage array owner",
+      "Why": "Datastores filling up is one of the most common outages.",
+      "How": "Script: Datastores.csv, DatastoreClusters.csv, Hosts_HBAs.csv. Ask the storage team who manages the array.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-07",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "VM inventory: OS, CPU/RAM, disks, VMware Tools status, hardware version, owner/notes",
+      "Why": "You need to know what runs where and who owns it.",
+      "How": "Script: VMs.csv, Templates.csv, ContentLibraries.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-08",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Snapshots and VMs needing consolidation",
+      "Why": "Old snapshots grow and can fill datastores and hurt performance.",
+      "How": "Script: Snapshots.csv, VMs_NeedConsolidation.csv.",
+      "Comments": "Snapshots are not backups."
+    },
+    {
+      "ID": "VC-09",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Backups: VM backup product and vCenter file-based backup",
+      "Why": "VCSA can be restored from its own file-based backup; VMs need the backup product.",
+      "How": "VAMI > Backup (check schedule and last run). Ask backup admin.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-10",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Permissions, roles and identity sources (AD over LDAP(S)/IWA from which domain)",
+      "Why": "Ties vCenter access to AD; wrong permissions = security risk.",
+      "How": "Script: Permissions.csv, Roles_Custom.csv. vSphere Client: Administration > Single Sign On > Configuration.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-11",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Host config standards: NTP, DNS, SSH/ESXi Shell state, syslog target",
+      "Why": "Time drift breaks things; SSH left on is a security finding.",
+      "How": "Script: Hosts_NTP.csv, Hosts_DNS.csv, Hosts_Services_SSH_NTP.csv.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-12",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Alarms and alert email configuration",
+      "Why": "If alarms don't email anyone, problems go unseen.",
+      "How": "Script: AlarmDefinitions_Enabled.csv, Alarms_Triggered.csv. vCenter > Configure > Settings > General > Mail.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-13",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "Lifecycle Manager (vLCM): baselines or cluster images, depot, last remediation",
+      "Why": "This is how you patch ESXi.",
+      "How": "vSphere Client: Lifecycle Manager; Cluster > Updates.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-14",
+      "Area": "vCenter / vSphere",
+      "Frequency": "1-Discovery",
+      "Task": "vCenter certificates (Machine SSL, VMCA, STS signing cert)",
+      "Why": "Expired vCenter certificates (especially STS) can lock everyone out.",
+      "How": "vSphere Client: Administration > Certificates > Certificate Management. Broadcom KB on checking STS expiry.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-15",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "Review triggered alarms",
+      "Why": "First place to see host, storage and VM problems.",
+      "How": "Script: Alarms_Triggered.csv. vSphere Client: Monitor > Issues and Alarms.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-16",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "Host connection state and hardware health",
+      "Why": "Disconnected/not-responding hosts mean HA risk.",
+      "How": "vSphere Client: Hosts view; Monitor > Hardware Health. Script: Hosts.csv (ConnectionState).",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-17",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "Datastore free space (alert below ~15–20%)",
+      "Why": "Full datastores pause or crash VMs.",
+      "How": "Script: Datastores.csv (FreePct). Manual: Get-Datastore",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-18",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "Snapshots older than X days",
+      "Why": "Prevents snapshot growth from filling storage.",
+      "How": "Script: Snapshots.csv (AgeDays). Manual: Get-VM | Get-Snapshot | ? Created -lt (Get-Date).AddDays(-3)",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-19",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "VM backup job results",
+      "Why": "Confirms recovery is possible.",
+      "How": "Backup console report.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-20",
+      "Area": "vCenter / vSphere",
+      "Frequency": "2-Daily",
+      "Task": "vCenter appliance health",
+      "Why": "vCenter down = no management, no Citrix provisioning/power actions.",
+      "How": "VAMI: Health status, disk partitions (/storage/log, /storage/db).",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-21",
+      "Area": "vCenter / vSphere",
+      "Frequency": "3-Weekly",
+      "Task": "Performance check: CPU ready, memory ballooning/swapping, storage latency",
+      "Why": "Catch contention before users notice.",
+      "How": "vSphere Client: Cluster > Monitor > Performance; or esxtop on a host.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-22",
+      "Area": "vCenter / vSphere",
+      "Frequency": "3-Weekly",
+      "Task": "Review powered-off and orphaned VMs",
+      "Why": "Sprawl wastes storage and licenses.",
+      "How": "Script: VMs.csv (PowerState). Ask owners.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-23",
+      "Area": "vCenter / vSphere",
+      "Frequency": "4-Monthly",
+      "Task": "Capacity report (CPU, memory, storage trends per cluster)",
+      "Why": "Plan hardware purchases before you run out.",
+      "How": "Script: Clusters.csv, Hosts.csv, Datastores.csv month over month.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-24",
+      "Area": "vCenter / vSphere",
+      "Frequency": "4-Monthly",
+      "Task": "Review Broadcom VMware Security Advisories (VMSA) and patch: vCenter first, then ESXi hosts via vLCM",
+      "Why": "Critical vCenter/ESXi vulnerabilities are actively exploited.",
+      "How": "Broadcom security advisories page; VAMI > Update for vCenter; Lifecycle Manager for hosts (one host at a time, maintenance mode).",
+      "Comments": "Take a VCSA file-based backup and snapshot before patching vCenter."
+    },
+    {
+      "ID": "VC-25",
+      "Area": "vCenter / vSphere",
+      "Frequency": "4-Monthly",
+      "Task": "VMware Tools and VM hardware version updates",
+      "Why": "Old Tools cause driver/time-sync issues.",
+      "How": "Script: VMs.csv (ToolsStatus, HardwareVersion).",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-26",
+      "Area": "vCenter / vSphere",
+      "Frequency": "4-Monthly",
+      "Task": "Test-restore a VM from backup",
+      "Why": "Validates backups.",
+      "How": "Backup product restore to an isolated network.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-27",
+      "Area": "vCenter / vSphere",
+      "Frequency": "5-Quarterly",
+      "Task": "Review permissions, local SSO accounts and rotate root/administrator@vsphere.local passwords",
+      "Why": "Limits risk from shared/old credentials.",
+      "How": "Script: Permissions.csv. Store passwords in the vault.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-28",
+      "Area": "vCenter / vSphere",
+      "Frequency": "5-Quarterly",
+      "Task": "Host firmware/driver review against compatibility guide",
+      "Why": "Unsupported firmware causes PSODs and support refusals.",
+      "How": "Script: Hosts.csv (Model, BIOS) vs Broadcom Compatibility Guide and vendor HSM/firmware bundles.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-29",
+      "Area": "vCenter / vSphere",
+      "Frequency": "6-Yearly",
+      "Task": "License/support renewal with Broadcom",
+      "Why": "Lapsed support = no patches.",
+      "How": "Script: Licenses.csv; Broadcom portal.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-30",
+      "Area": "vCenter / vSphere",
+      "Frequency": "6-Yearly",
+      "Task": "Certificate renewal (Machine SSL, STS, solution users)",
+      "Why": "Avoids sudden vCenter outages.",
+      "How": "Certificate Management in vSphere Client; Broadcom KBs for STS renewal.",
+      "Comments": ""
+    },
+    {
+      "ID": "VC-31",
+      "Area": "vCenter / vSphere",
+      "Frequency": "6-Yearly",
+      "Task": "vSphere version lifecycle and upgrade plan",
+      "Why": "vSphere 7 reached end of general support in Oct 2025 — verify your version's dates.",
+      "How": "Script: vCenter.csv, Hosts.csv vs Broadcom Product Lifecycle page.",
+      "Comments": ""
+    }
+  ]
+}

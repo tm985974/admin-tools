@@ -1,0 +1,12 @@
+{
+    "Fields": [
+        {
+            "Key": "Label",
+            "Caption": "Environment name"
+        },
+        {
+            "Key": "Domain",
+            "Caption": "Domain (DNS name - progress and answers are kept per domain)"
+        }
+    ]
+}

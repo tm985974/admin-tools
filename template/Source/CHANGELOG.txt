@@ -2,6 +2,16 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.1 (2026-12-03)  Opt-in portable data folder beside the EXE (Config/AppOptions.json)
+  Added   : Config\AppOptions.json { "PortableData": true } (project-owned, optional):
+            the app's local folder ($App.LocalAppData - settings, logs, the Lite
+            EXE's environments, the project's own data) is <AppDataFolder> beside
+            the EXE instead of %LOCALAPPDATA%, so copying the EXE folder takes the
+            data along. Falls back to %LOCALAPPDATA% when that folder cannot be
+            written (Session.log says so). $App.PortableData tells module code.
+            The status bar says "portable"; Open > Portable data opens it.
+  Note    : Engine-only: projects without AppOptions.json behave exactly as before.
+
 v1.2.0 (2026-11-11)  One place for environments; zip tools under More; Build-App.cmd only
   Changed : Environments are saved in ONE file per EXE. Developer build:
             Source\Config\Environments.json itself (New / Save / Delete write it;

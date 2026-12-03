@@ -11,6 +11,7 @@ projects/
   ADUserLookup/           AD user lookup and audit
   CCMClientTS/            CCM client troubleshooting
   CommandLibrary/         script / command library
+  OpsTrainer/             self-training + read-only discovery console (AD, SCCM, Citrix, vCenter); data travels beside the EXE
   PDubPaste/              password paste tool
   RadminLicense/          Radmin license management (Source/OldScript/ = the original scripts)
   RSLinxDriverManager/    RSLinx driver manager

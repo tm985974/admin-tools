@@ -1,0 +1,29 @@
+# CHANGELOG.txt -- project version history (newest first)
+# Each update package carries this file with its new section on top, plus the
+# bumped VERSION.txt, so Version History and the archived EXEs line up.
+
+v1.0.0 (2026-12-03)  Created from AppTemplate v1.2.1 and IT-Ops-Discovery
+  Added   : Tasks tab - the IT Ops Discovery master list (142 tasks, GEN- / AD- /
+            CM- / CTX- / VC-) with Status, Last done and Notes per domain, and when
+            a recurring task is due again. New / Edit / Delete task for your own
+            tasks and edits of shipped ones (Training\MyTasks.json).
+  Added   : Questions tab - the 25 "Info Needed" questions, who to ask, and your
+            answer per domain.
+  Added   : Discovery tab - runs Discover-AD / SCCM / Citrix / vCenter.ps1 (read-only)
+            for the active domain in a background runspace; the command window shows
+            the call and the whole script first. Output, run.log and run.json go to
+            OpsTrainerData\Discovery\<domain>\<platform>\<yyyyMMdd_HHmm>. vCenter asks
+            for the account in a dialog (never saved). Save script as .ps1 and Import
+            output folder for servers where the app cannot run.
+  Added   : Results tab - every run per domain and platform; CSVs in a filterable
+            grid, text output, Compare with previous run (rows added / removed),
+            Open file, Delete run.
+  Added   : Data tab - the data folder and encrypted packs (.opspack: AES-256-CBC +
+            HMAC-SHA256, PBKDF2 key from a passphrase typed each time). Import shows
+            what changes, then merges (newer item wins; runs never overwritten;
+            missing environments added with the admin password / developer build).
+  Added   : Environment > Discovery page (AD domains, stale days, SCCM site code and
+            server, Delivery Controller, StoreFront only, vCenter servers, snapshot
+            age) and a Domain field: progress and answers are kept per domain.
+  Added   : Config\AppOptions.json { "PortableData": true } - all data lives in
+            OpsTrainerData beside the EXE and travels with it.

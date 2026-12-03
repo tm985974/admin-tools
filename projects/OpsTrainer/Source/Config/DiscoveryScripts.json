@@ -1,0 +1,33 @@
+{
+  "_note": "xlsx \"Scripts\" sheet: where each discovery script runs and what it needs.",
+  "Scripts": [
+    {
+      "Script": "Discover-AD.ps1",
+      "WhereToRun": "Domain-joined admin workstation/jump box",
+      "Requirements": "RSAT: ActiveDirectory, GroupPolicy, DnsServer modules; read rights in both domains",
+      "Example": ".\\Discover-AD.ps1 -Domains corp.contoso.com,other.contoso.local",
+      "Output": "Forest-level CSVs + one folder per domain"
+    },
+    {
+      "Script": "Discover-SCCM.ps1",
+      "WhereToRun": "Machine with the CM console installed",
+      "Requirements": "Read-Only Analyst (or higher) in SCCM",
+      "Example": ".\\Discover-SCCM.ps1 -SiteCode P01 -SiteServer cm01.corp.contoso.com",
+      "Output": "One folder per site code"
+    },
+    {
+      "Script": "Discover-Citrix.ps1",
+      "WhereToRun": "A Delivery Controller (re-run on a StoreFront server for SF data)",
+      "Requirements": "Citrix Read Only Administrator; Citrix PowerShell SDK",
+      "Example": ".\\Discover-Citrix.ps1 -AdminAddress ddc01.corp.contoso.com",
+      "Output": "CSVs per site; StoreFront CSVs when run on SF"
+    },
+    {
+      "Script": "Discover-vCenter.ps1",
+      "WhereToRun": "Admin workstation with PowerCLI",
+      "Requirements": "VMware/VCF PowerCLI module; read-only vCenter role",
+      "Example": ".\\Discover-vCenter.ps1 -vCenter vcsa01.corp.contoso.com",
+      "Output": "One folder per vCenter"
+    }
+  ]
+}
