@@ -22,6 +22,15 @@ function Split-OpsList {
     return @(([string]$Text) -split '[,;\s]+' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
+function Get-OpsSettingInt {
+    # A whole-number setting of the active environment ($Default when blank or not a number).
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Key, [int]$Default = 0)
+    $n = 0
+    if ([int]::TryParse(([string](Get-AppSetting -App $App -Key $Key)).Trim(), [ref]$n) -and $n -gt 0) { return $n }
+    return $Default
+}
+
 function Get-OpsDiscoveryParams {
     # The script parameters for the active environment. -OutPath and -NoTranscript
     # are added by the caller. Missing = what must be filled in first.
@@ -34,8 +43,7 @@ function Get-OpsDiscoveryParams {
             $d = Split-OpsList (Get-AppSetting -App $App -Key 'OpsAdDomains')
             if (-not $d.Count) { $d = Split-OpsList (Get-AppSetting -App $App -Key 'Domain') }
             if ($d.Count) { $p['Domains'] = [string[]]$d }   # none: the script uses the current domain
-            $s = [int](Get-AppEnvironmentValue -App $App -Key 'OpsStaleDays' -Default 90)
-            if ($s -gt 0) { $p['StaleDays'] = $s }
+            $p['StaleDays'] = Get-OpsSettingInt -App $App -Key 'OpsStaleDays' -Default 90
         }
         'SCCM' {
             $code = ([string](Get-AppSetting -App $App -Key 'OpsCmSiteCode')).Trim()
@@ -46,14 +54,12 @@ function Get-OpsDiscoveryParams {
         'Citrix' {
             $a = ([string](Get-AppSetting -App $App -Key 'OpsCtxAdminAddress')).Trim()
             if ($a) { $p['AdminAddress'] = $a }   # none: this computer (a Delivery Controller)
-            $sf = Get-AppEnvironmentValue -App $App -Key 'OpsCtxStoreFrontOnly' -Default $false
-            if ([string]$sf -eq 'True') { $p['StoreFrontOnly'] = $true }
+            if ([string](Get-AppSetting -App $App -Key 'OpsCtxStoreFrontOnly') -eq 'True') { $p['StoreFrontOnly'] = $true }
         }
         'vCenter' {
             $v = Split-OpsList (Get-AppSetting -App $App -Key 'OpsVcServers')
             if ($v.Count) { $p['vCenter'] = [string[]]$v } else { $missing.Add('vCenter server(s)') }
-            $s = [int](Get-AppEnvironmentValue -App $App -Key 'OpsVcSnapshotDays' -Default 3)
-            if ($s -gt 0) { $p['SnapshotAgeDays'] = $s }
+            $p['SnapshotAgeDays'] = Get-OpsSettingInt -App $App -Key 'OpsVcSnapshotDays' -Default 3
         }
     }
     return [pscustomobject]@{ Params = $p; Missing = $missing.ToArray() }
