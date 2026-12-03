@@ -27,7 +27,9 @@ jobs:
 
       - name: Build developer EXE
         shell: cmd
-        run: call "projects\OpsTrainer\Build-App.cmd" -NoLite -NoPause -Output "%RUNNER_TEMP%\ot\OpsTrainerDev.exe"
+        run: |
+          mkdir "%RUNNER_TEMP%\ot"
+          call "projects\OpsTrainer\Build-App.cmd" -NoLite -NoPause -Output "%RUNNER_TEMP%\ot\OpsTrainerDev.exe"
 
       - name: Start it and open every tab
         shell: powershell
