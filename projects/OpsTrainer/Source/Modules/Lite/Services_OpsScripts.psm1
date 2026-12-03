@@ -216,7 +216,28 @@ foreach ($d in $Domains) {
     dcdiag /s:$pdc /e /q | Out-File (Join-Path $script:dOut "dcdiag_errors_only.txt")
     w32tm /query /computer:$pdc /configuration | Out-File (Join-Path $script:dOut "PDC_time_config.txt")
     w32tm /monitor /domain:$d | Out-File (Join-Path $script:dOut "time_monitor.txt")
-    dfsrmig /getglobalstate | Out-File (Join-Path $script:dOut "SYSVOL_dfsrmig_state.txt")
+    if (Get-Command dfsrmig -ErrorAction SilentlyContinue) {
+        dfsrmig /getglobalstate | Out-File (Join-Path $script:dOut "SYSVOL_dfsrmig_state.txt")
+    } else {
+        # dfsrmig.exe is only on domain controllers (not in RSAT): read the same global state from AD (read-only)
+        try {
+            $gs = Get-ADObject -Identity "CN=DFSR-GlobalSettings,CN=System,$($dom.DistinguishedName)" -Properties 'msDFSR-Flags' -Server $d -ErrorAction Stop
+            $f = $gs.'msDFSR-Flags'
+            $state = switch ($f) {
+                $null   { 'msDFSR-Flags not set - migration never started (SYSVOL on FRS), unless the domain was created on DFSR; confirm with dfsrmig /getglobalstate on a DC' }
+                0       { '0 = Start (SYSVOL still replicated by FRS)' }
+                16      { '1 = Prepared' }
+                32      { '2 = Redirected' }
+                48      { '3 = Eliminated (SYSVOL replicated by DFSR)' }
+                default { "msDFSR-Flags = $f (unexpected value)" }
+            }
+            "SYSVOL migration global state for $d (read from AD: msDFSR-Flags on $($gs.DistinguishedName); dfsrmig.exe is not on this computer):`r`n$state" |
+                Out-File (Join-Path $script:dOut "SYSVOL_dfsrmig_state.txt")
+        } catch [Microsoft.ActiveDirectory.Management.ADIdentityNotFoundException] {
+            "SYSVOL migration global state for ${d}: no DFSR-GlobalSettings object in AD - migration never started (SYSVOL replicated by FRS). Confirm with dfsrmig /getglobalstate on a DC." |
+                Out-File (Join-Path $script:dOut "SYSVOL_dfsrmig_state.txt")
+        } catch { Write-Warning "SYSVOL state: dfsrmig.exe is not on this computer (it is on DCs) and AD could not be read: $_" }
+    }
     netdom query fsmo /domain:$d | Out-File (Join-Path $script:dOut "fsmo.txt")
 }
 

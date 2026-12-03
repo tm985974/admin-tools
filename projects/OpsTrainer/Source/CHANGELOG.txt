@@ -2,6 +2,13 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.0.1 (2026-12-03)  AD discovery: SYSVOL state without dfsrmig.exe
+  Fixed   : Discover-AD.ps1 failed the SYSVOL step on a workstation ("dfsrmig is not
+            recognized" - dfsrmig.exe is only on domain controllers, not in RSAT). It
+            now reads the same migration global state from AD when dfsrmig is missing
+            (read-only: Get-ADObject msDFSR-Flags on CN=DFSR-GlobalSettings,CN=System)
+            and writes it to SYSVOL_dfsrmig_state.txt as before.
+
 v1.0.0 (2026-12-03)  Created from AppTemplate v1.2.1 and IT-Ops-Discovery
   Added   : Tasks tab - the IT Ops Discovery master list (142 tasks, GEN- / AD- /
             CM- / CTX- / VC-) with Status, Last done and Notes per domain, and when
