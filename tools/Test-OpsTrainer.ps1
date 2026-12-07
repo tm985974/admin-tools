@@ -261,6 +261,7 @@ if ($adTasks) {
     try { $adTasks.Loading = $false; Show-OpsTaskDetail -State $adTasks }
     catch { Check 'task detail (direct call)' $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
 }
+if ($adTasks) { Write-Host "        detail text: [$($adTasks.Reader.Text)]"; Write-Host "        current: $($adTasks.Current.ID) rows selected: $($adTasks.Grid.SelectedRows.Count)"; $rt = [string]$adTasks.Reader.Rtf; Write-Host "        rtf: $($rt.Substring(0, [Math]::Min(1500, $rt.Length)))" }
 Check 'task detail rendered' ($adTasks -and $adTasks.Reader.Text -match 'Why it matters') "$(if ($adTasks) { $adTasks.Reader.Text.Length })"
 if ($adQ) { try { Show-OpsQuestionDetail -State $adQ } catch { Check 'question detail (direct call)' $false "$($_.Exception.Message) | $($_.ScriptStackTrace)" } }
 Check 'question detail rendered' ($adQ -and $adQ.Reader.Text -match 'Why it matters') "$(if ($adQ) { $adQ.Reader.Text.Length })"
