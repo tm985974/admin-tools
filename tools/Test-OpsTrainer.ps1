@@ -26,7 +26,7 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     else { $script:fail++; Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red; if ($env:GITHUB_ACTIONS) { Write-Host "::error::$Name $Detail" } }
 }
 
-foreach ($m in 'Base\Services_Environment', 'Base\Services_Commands', 'Base\Services_Filter', 'Lite\Services_OpsData', 'Lite\Services_OpsScripts', 'Lite\Services_OpsDiscovery', 'Lite\Services_OpsPack') {
+foreach ($m in 'Base\Services_Environment', 'Base\Services_Commands', 'Base\Services_Filter', 'Lite\Services_OpsData', 'Lite\Services_OpsScripts', 'Lite\Services_OpsDiscovery', 'Lite\Services_OpsPack', 'Lite\Services_OpsGlossary', 'Lite\Services_OpsStyle', 'Lite\Services_OpsReport', 'Lite\Services_OpsAnswers') {
     $text = [System.IO.File]::ReadAllText((Join-Path $src "Modules\$m.psm1"))
     New-Module -Name (Split-Path $m -Leaf) -ScriptBlock ([scriptblock]::Create($text)) | Import-Module -Global -Force
 }
@@ -60,7 +60,11 @@ Check 'task IDs unique' (@($tasks.ID | Sort-Object -Unique).Count -eq $tasks.Cou
 $bad = @($tasks | Where-Object { $_.ID -notmatch '^(GEN|AD|CM|CTX|VC)-\d+$' -or (Get-OpsAreaPrefix $_.Area) -ne ($_.ID -split '-')[0] })
 Check 'IDs follow GEN-/AD-/CM-/CTX-/VC- and match their area' ($bad.Count -eq 0) (($bad | ForEach-Object ID) -join ',')
 Check 'frequencies known' (@($tasks | Where-Object { (Get-OpsFrequencies) -notcontains $_.Frequency }).Count -eq 0)
-Check 'questions loaded (25)' (@(Get-OpsQuestions -App $App).Count -eq 25)
+$qs = @(Get-OpsQuestions -App $App)
+Check 'questions loaded (81, one question each)' ($qs.Count -eq 81) "got $($qs.Count)"
+Check 'question IDs unique' (@($qs.ID | Sort-Object -Unique).Count -eq $qs.Count)
+Check 'per-technology question filter' (@(Get-OpsQuestions -App $App -Code 'VC').Count -eq 12)
+Check 'every question has a type' (@($qs | Where-Object { @('Text', 'YesNo', 'Choice', 'Number', 'Date') -notcontains $_.Type }).Count -eq 0)
 Check 'env key = Domain' ((Get-OpsEnvKey -App $App) -eq 'corp.example.test')
 
 # ---- your tasks ----
@@ -96,6 +100,74 @@ Check 'due: discovery done' ((Get-OpsDueText -Frequency '1-Discovery' -Status 'D
 Check 'due: daily never done' ((Get-OpsDueText -Frequency '2-Daily' -Status 'Not started' -LastDone '') -eq 'Due')
 Check 'due: weekly overdue' ((Get-OpsDueText -Frequency '3-Weekly' -Status 'Done' -LastDone (Get-Date).AddDays(-10).ToString('yyyy-MM-dd')) -eq 'Overdue 3d')
 Check 'due: monthly next' ((Get-OpsDueText -Frequency '4-Monthly' -Status 'Done' -LastDone (Get-Date).ToString('yyyy-MM-dd')) -like 'Next *')
+
+# ---- answers from 1.0 (combined questions) move to the split ones ----
+Write-Host 'Answer migration'
+$M = New-TestApp (Join-Path $WorkDir 'M') @{ Domain = 'old.example.test' }
+$v1 = Join-Path $M.LocalAppData 'Training\Answers\old.example.test.json'
+[void](New-Item -ItemType Directory -Path (Split-Path $v1) -Force)
+[System.IO.File]::WriteAllText($v1, '{ "Environment": "old.example.test", "Items": [ { "ID": "Q-AD-05", "Answer": "reset 2025", "UpdatedUtc": "2026-01-01T00:00:00Z" }, { "ID": "Q-VC-01", "Answer": "two", "UpdatedUtc": "2026-01-01T00:00:00Z" } ] }')
+$ma = Get-OpsAnswers -App $M
+Check 'v1 krbtgt answer -> new Q-AD-15' ($ma['Q-AD-15'].Answer -eq 'reset 2025' -and $ma['Q-AD-15'].Source -eq 'Manual') (($ma.Keys) -join ',')
+Check 'v1 vCenter answer -> new Q-VC-01' ($ma['Q-VC-01'].Answer -eq 'two')
+Check 'v1 file kept as .v1' (Test-Path ($v1 + '.v1'))
+Check 'migrated once' (@((Get-OpsAnswers -App $M).Keys).Count -eq 2)
+
+# ---- settings, notes, glossary ----
+Write-Host 'Settings, notes, glossary'
+Save-OpsDomainSettings -App $App -Values @{ OpsCmSiteCode = 'P02'; OpsCmSiteServer = 'cm02.example.test' }
+$ds = Get-OpsDomainSettings -App $App
+Check 'domain settings saved and win over the environment' ($ds['OpsCmSiteCode'] -eq 'P02' -and $ds['OpsVcServers'] -eq 'vc1.example.test vc2.example.test')
+Save-OpsDomainSettings -App $App -Values @{ OpsCmSiteCode = 'P01'; OpsCmSiteServer = 'cm01.example.test' }
+Add-OpsNote -App $App -Code 'AD' -Text 'Two DCs in HQ, one in the branch.'
+Check 'note saved' (@(Get-OpsNotes -App $App -Code 'AD').Count -eq 1 -and @(Get-OpsNotes -App $App -Code 'CM').Count -eq 0)
+[void](Get-OpsGlossary -App $App)
+$terms = @(Find-OpsGlossaryTerms -Text 'Check the FSMO roles on both DCs and the krbtgt password; dr. no is not DR.' | ForEach-Object { [string]$_.Entry.Term })
+Check 'glossary finds FSMO, DC (plural), krbtgt, DR (case-sensitive)' (($terms -join ',') -eq 'FSMO,DC,krbtgt,DR') ($terms -join ',')
+Check 'glossary tip text' ((Get-OpsGlossaryTipText -Text 'the SCCM MP') -match 'Management Point')
+$pe = @(foreach ($pl in 'SCCM', 'Citrix') { $e = $null; [void][System.Management.Automation.Language.Parser]::ParseInput((Get-OpsDetectCode -Platform $pl), [ref]$null, [ref]$e); @($e).Count }) -join ','
+Check 'detect code parses' ($pe -eq '0,0') $pe
+$rd = Test-OpsDiscoveryReady -App $App -Platform 'vCenter'
+Check 'readiness check runs' ($null -ne $rd -and $null -ne $rd.Ready)
+
+# ---- made-up AD discovery runs -> report and auto answers ----
+Write-Host 'Report and auto answers'
+foreach ($stamp in '20261101_0900', '20261201_0900') {
+    $run = Join-Path $App.LocalAppData "Discovery\corp.example.test\AD\$stamp"
+    $dom = Join-Path $run 'corp.example.test'
+    [void](New-Item -ItemType Directory -Path $dom -Force)
+    [pscustomobject]@{ Name = 'corp.example.test'; ForestMode = 'Windows2016Forest'; Domains = 'corp.example.test' } | Export-Csv (Join-Path $run 'Forest.csv') -NoTypeInformation -Encoding UTF8
+    [pscustomobject]@{ RecycleBinEnabled = 'True'; WindowsLAPSSchema = 'True'; LegacyLAPSSchema = 'False' } | Export-Csv (Join-Path $run 'Forest_Features.csv') -NoTypeInformation -Encoding UTF8
+    $dcs = @([pscustomobject]@{ HostName = 'dc01'; Site = 'HQ'; OperatingSystem = 'Windows Server 2022' })
+    if ($stamp -eq '20261201_0900') { $dcs += [pscustomobject]@{ HostName = 'dc02'; Site = 'Branch'; OperatingSystem = 'Windows Server 2025' } }
+    $dcs | Export-Csv (Join-Path $dom 'DomainControllers.csv') -NoTypeInformation -Encoding UTF8
+    1..250 | ForEach-Object { [pscustomobject]@{ Name = "SRV$_"; OperatingSystem = $(if ($_ % 3) { 'Windows Server 2022' } else { 'Windows Server 2016' }); Enabled = 'True' } } | Export-Csv (Join-Path $dom 'Servers.csv') -NoTypeInformation -Encoding UTF8
+    [pscustomobject]@{ Name = 'krbtgt'; PasswordLastSet = '2024-05-01 10:00:00' } | Export-Csv (Join-Path $dom 'krbtgt.csv') -NoTypeInformation -Encoding UTF8
+    [pscustomobject]@{ Result = 'None found'; Collected = (Get-Date) } | Export-Csv (Join-Path $dom 'Trusts.csv') -NoTypeInformation -Encoding UTF8
+    Set-Content -Path (Join-Path $dom 'dcdiag_errors_only.txt') -Value ''
+    Set-Content -Path (Join-Path $run 'run.log') -Value 'start', "ERROR: The term 'dfsrmig' is not recognized (sample)"
+    Write-OpsRunInfo -Path $run -Info ([ordered]@{ Platform = 'AD'; Environment = 'corp.example.test'; Script = 'Discover-AD.ps1'; Computer = 'TESTPC'; StartedUtc = "$($stamp.Substring(0,4))-$($stamp.Substring(4,2))-$($stamp.Substring(6,2))T09:00:00Z"; FinishedUtc = ''; Result = 'Completed with errors (see run.log)' })
+}
+Save-OpsAnswer -App $App -Id 'Q-AD-17' -Answer 'No' -Source Manual    # Recycle Bin: my answer must win
+$n = Update-OpsAutoAnswers -App $App
+$aa = Get-OpsAnswers -App $App
+Write-Host "        $n answer(s) filled"
+Check 'auto: forest' ($aa['Q-GEN-02'].Answer -eq 'Only one domain' -and $aa['Q-GEN-02'].Source -eq 'Discovered') ([string]$aa['Q-GEN-02'].Answer)
+Check 'auto: krbtgt date' ($aa['Q-AD-15'].Answer -eq '2024-05-01') ([string]$aa['Q-AD-15'].Answer)
+Check 'auto: LAPS' ($aa['Q-AD-18'].Answer -eq 'Windows LAPS')
+Check 'auto: DCs and sites' ($aa['Q-AD-20'].Answer -eq '2 DC(s) in 2 site(s)') ([string]$aa['Q-AD-20'].Answer)
+Check 'auto: evidence names the file' ($aa['Q-AD-20'].Evidence -like '*DomainControllers.csv*')
+Check 'manual answer wins, discovery kept as suggestion' ($aa['Q-AD-17'].Answer -eq 'No' -and $aa['Q-AD-17'].Source -eq 'Manual' -and $aa['Q-AD-17'].Suggested -like 'Yes*')
+Check 'auto again: nothing new' ((Update-OpsAutoAnswers -App $App) -eq 0)
+$rtf = New-OpsPlatformReport -App $App -Code 'AD'
+Check 'report is RTF' ($rtf.StartsWith('{\rtf1'))
+foreach ($want in 'DISCOVERED', 'ENTERED MANUALLY', 'Domain controllers', 'Why it matters', 'Problems during the run', 'Changed since the previous run', 'By OperatingSystem', 'Same as the previous run') {
+    Check "report shows: $want" ($rtf.Contains($want))
+}
+Check 'report summarizes 250 servers (no full list)' ($rtf.Contains('250') -and -not $rtf.Contains('SRV249'))
+Check 'report lists the DCs' ($rtf.Contains('dc02'))
+$rtf2 = New-OpsPlatformReport -App $App -Code 'CM'
+Check 'report with no run' ($rtf2.Contains('Nothing discovered yet'))
 
 # ---- discovery parameters and scripts ----
 Write-Host 'Discovery'
@@ -165,7 +237,7 @@ $B = New-TestApp (Join-Path $WorkDir 'B') @{ Domain = 'corp.example.test' }
 Save-OpsProgressItem -App $B -Id 'AD-02' -Status 'Done' -LastDone '2026-02-02' -Notes 'newer here'   # newer than A's AD-02
 $pk = Read-OpsPack -Path $pack -Passphrase 'correct horse 1'
 $plan = Get-OpsPackPlan -App $B -Pack $pk
-Check 'plan: new run' (@($plan.RunsNew).Count -eq 1)
+Check 'plan: new runs (2 AD + 1 SCCM)' (@($plan.RunsNew).Count -eq 3) "$(@($plan.RunsNew).Count)"
 Write-Host (Format-OpsPackPlan -Pack $pk -Plan $plan)
 $msg = Import-OpsPack -App $B -Path $pack -Passphrase 'correct horse 1'
 Write-Host "        $msg"

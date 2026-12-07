@@ -2,6 +2,40 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v2.0.0 (2026-12-07)  One tab per technology, readable reports, one question per ID
+  Changed : Main tabs: Start here, Active Directory, SCCM, Citrix, vSphere, General,
+            Data, Settings. Each technology has the same sub tabs - Tasks, Questions,
+            Discovery - so you work on one area at a time (General: Tasks,
+            Questions, Glossary). Start here shows where you are and what is next.
+  Added   : Hover help for technical terms: about 150 terms (Config\Glossary.json)
+            are underlined in every readable page - rest the mouse on one for what
+            it stands for, what it is and why it matters. General > Glossary lists
+            them all.
+  Changed : The discovery report is one readable page per technology: each section
+            has a bold title, what it is and why it matters, then the data. Big
+            categories (users, computers, devices, VDA machines) show counts and
+            breakdowns; apps, packages, VMs and hosts are listed in full
+            (Config\ReportSections.json). The page says DISCOVERED (when, which
+            computer) or ENTERED MANUALLY (your notes), lists problems from the run
+            log, and what changed since the previous run. The Results tab is gone.
+  Changed : Questions: one question per ID (81, from the 25 combined ones), each with
+            an answer type, so answers can be compared across domains (Compare
+            domains). 31 are answered from discovery automatically (marked
+            Discovered, with the file they came from); your own answers always win
+            and discovery's differing answer is shown beside them. Answers given in
+            1.0 move to the first of the split questions (the old file is kept as
+            .v1).
+  Changed : Discovery settings live on each technology's Discovery tab and in the data
+            folder per domain (Training\Settings - they travel in packs), not on the
+            Environment tab. Find automatically fills in the SCCM site (console, client
+            or AD) and the Citrix Delivery Controller. A readiness line says in plain
+            words why a discovery cannot run on this computer (missing settings, RSAT,
+            CM console, Citrix SDK, PowerCLI) - before, SCCM and vSphere silently did
+            nothing when their settings were empty.
+  Added   : Notes: a dated journal note per technology and domain, shown on the report.
+  Changed : A calmer journal look: warm paper background, larger fonts, one accent
+            colour per technology. The Environment tab is called Settings.
+
 v1.0.1 (2026-12-03)  AD discovery: SYSVOL state without dfsrmig.exe
   Fixed   : Discover-AD.ps1 failed the SYSVOL step on a workstation ("dfsrmig is not
             recognized" - dfsrmig.exe is only on domain controllers, not in RSAT). It

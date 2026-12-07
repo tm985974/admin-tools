@@ -1,180 +1,974 @@
 {
-  "_note": "Shipped questions (xlsx \"Info Needed\"). Answers are kept per environment in the data folder.",
+  "_note": "One question per ID so an answer can be compared across domains. Type: Text | YesNo | Choice | Number | Date (Choices = quick picks; any text is allowed). Auto = a rule that answers it from the latest discovery run (Services_OpsAnswers.psm1). Answers are kept per domain in the data folder; Source tells Discovered from Entered by hand.",
+  "Version": 2,
   "Questions": [
     {
       "ID": "Q-GEN-01",
       "Area": "General / Cross-platform",
-      "Question": "Why are there two domains (merger, DMZ/prod split, test, classified)? Same forest or separate forests?",
-      "Why": "Decides how trusts, admin accounts and every platform's config should look.",
-      "WhoToAsk": "Manager / outgoing admin"
+      "Question": "Why are there two (or more) domains?",
+      "Why": "Decides how trusts, admin accounts and every platform's configuration should look.",
+      "WhoToAsk": "Manager / outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "Merger / acquisition",
+        "DMZ / production split",
+        "Test / lab",
+        "Classified / separate network",
+        "Other"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-GEN-02",
       "Area": "General / Cross-platform",
-      "Question": "Which of the four platforms are you primary for vs backup for? Is there an on-call rotation?",
-      "Why": "Defines your real scope and after-hours duties.",
-      "WhoToAsk": "Manager"
+      "Question": "Are the domains in the same forest or in separate forests?",
+      "Why": "Same forest = one security boundary; separate forests need trusts and separate admin accounts.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "Same forest",
+        "Separate forests (with a trust)",
+        "Separate forests (no trust)",
+        "Only one domain"
+      ],
+      "Auto": "forest"
     },
     {
       "ID": "Q-GEN-03",
       "Area": "General / Cross-platform",
-      "Question": "What are the approved maintenance windows for each domain and for production vs non-production?",
-      "Why": "All patching and upgrade tasks depend on this.",
-      "WhoToAsk": "Manager / change manager"
+      "Question": "Which platforms are you primary for?",
+      "Why": "Defines your real scope.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-GEN-04",
       "Area": "General / Cross-platform",
-      "Question": "Where are passwords for service accounts, break-glass accounts and appliances stored?",
-      "Why": "You need them in an outage; shared spreadsheets are a risk.",
-      "WhoToAsk": "Manager / security"
+      "Question": "Which platforms are you backup for?",
+      "Why": "Tells you what you may be called on without being the expert.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-GEN-05",
       "Area": "General / Cross-platform",
-      "Question": "Are there known problems, open vendor cases or planned projects (upgrades, migrations)?",
-      "Why": "Avoids surprises and tells you where to focus first.",
-      "WhoToAsk": "Outgoing admin / manager"
+      "Question": "Is there an on-call rotation?",
+      "Why": "Defines your after-hours duties.",
+      "WhoToAsk": "Manager",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-GEN-06",
       "Area": "General / Cross-platform",
-      "Question": "Who owns network, firewall, storage, SQL, backup and security tools?",
-      "Why": "Most issues need another team; know who to call.",
-      "WhoToAsk": "Manager"
+      "Question": "What are the approved maintenance windows for production?",
+      "Why": "All patching and upgrade tasks depend on this.",
+      "WhoToAsk": "Manager / change manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-GEN-07",
       "Area": "General / Cross-platform",
-      "Question": "What compliance frameworks apply (CIS, NIST, STIG, PCI, HIPAA, CMMC)?",
+      "Question": "What are the approved maintenance windows for non-production?",
+      "Why": "Test changes here first, on its own schedule.",
+      "WhoToAsk": "Manager / change manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-08",
+      "Area": "General / Cross-platform",
+      "Question": "Where are service account passwords stored?",
+      "Why": "You need them in an outage; a shared spreadsheet is a risk.",
+      "WhoToAsk": "Manager / security",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-09",
+      "Area": "General / Cross-platform",
+      "Question": "Where are break-glass (emergency) account passwords stored?",
+      "Why": "The last way in when everything else fails - know how to get them before you need them.",
+      "WhoToAsk": "Manager / security",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-10",
+      "Area": "General / Cross-platform",
+      "Question": "Where are appliance passwords stored (NetScaler, vCenter, iDRAC / iLO)?",
+      "Why": "Appliances are not in AD; their passwords live somewhere else.",
+      "WhoToAsk": "Manager / security",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-11",
+      "Area": "General / Cross-platform",
+      "Question": "Are there known problems right now?",
+      "Why": "Avoids surprises and tells you where to focus first.",
+      "WhoToAsk": "Outgoing admin / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-12",
+      "Area": "General / Cross-platform",
+      "Question": "Are there open vendor support cases?",
+      "Why": "Someone has to follow them up - possibly you.",
+      "WhoToAsk": "Outgoing admin / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-13",
+      "Area": "General / Cross-platform",
+      "Question": "Are there planned projects (upgrades, migrations)?",
+      "Why": "Plans change what is worth learning deeply now.",
+      "WhoToAsk": "Outgoing admin / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-14",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns the network?",
+      "Why": "Most issues need another team; know who to call.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-15",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns the firewalls?",
+      "Why": "Blocked ports are a common cause of \"it does not connect\".",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-16",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns storage?",
+      "Why": "Disk space and SAN problems show up in vCenter and SCCM first.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-17",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns the SQL servers?",
+      "Why": "SCCM and Citrix both depend on SQL databases.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-18",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns backups?",
+      "Why": "Your recovery options depend on this team.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-19",
+      "Area": "General / Cross-platform",
+      "Question": "Who owns the security tools (antivirus / EDR, SIEM)?",
+      "Why": "Security tools can block or flag admin work.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-GEN-20",
+      "Area": "General / Cross-platform",
+      "Question": "Which compliance frameworks apply (CIS, NIST, STIG, PCI, HIPAA, CMMC)?",
       "Why": "Changes how hardening, audits and evidence collection are done.",
-      "WhoToAsk": "Security / compliance"
+      "WhoToAsk": "Security / compliance",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-AD-01",
       "Area": "Active Directory",
-      "Question": "Is there an admin tiering model, PAWs or jump servers? Are Protected Users / Authentication Policies used?",
-      "Why": "Tells you how you are allowed to log on to DCs.",
-      "WhoToAsk": "Security team"
+      "Question": "Is there an admin tiering model?",
+      "Why": "Tells you which accounts may log on where (e.g. DCs only from tier 0).",
+      "WhoToAsk": "Security team",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-AD-02",
       "Area": "Active Directory",
-      "Question": "Who owns DNS, DHCP and PKI — you or another team?",
-      "Why": "These are often split from AD.",
-      "WhoToAsk": "Manager"
+      "Question": "Are PAWs or jump servers used for admin work?",
+      "Why": "Decides where you are allowed to run admin tools.",
+      "WhoToAsk": "Security team",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-AD-03",
       "Area": "Active Directory",
-      "Question": "Is Entra Connect / Cloud Sync in use? Which domain(s) sync to which tenant?",
-      "Why": "Changes the impact of AD changes.",
-      "WhoToAsk": "Identity / M365 team"
+      "Question": "Is the Protected Users group used?",
+      "Why": "Protected Users hardens privileged accounts (no NTLM, no cached logons).",
+      "WhoToAsk": "Security team",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "protectedUsers"
     },
     {
       "ID": "Q-AD-04",
       "Area": "Active Directory",
-      "Question": "What is the account lifecycle (joiner/mover/leaver) process and any tooling?",
-      "Why": "Most day-to-day AD requests.",
-      "WhoToAsk": "Help desk / HR / IAM"
+      "Question": "Are Authentication Policies / Silos used?",
+      "Why": "They restrict where privileged accounts can log on.",
+      "WhoToAsk": "Security team",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-AD-05",
       "Area": "Active Directory",
-      "Question": "When was the last krbtgt reset and AD security assessment?",
-      "Why": "Baseline for yearly tasks.",
-      "WhoToAsk": "Outgoing admin / security"
+      "Question": "Who owns DNS?",
+      "Why": "DNS is often split from AD; outages look like AD problems.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-06",
+      "Area": "Active Directory",
+      "Question": "Is DNS hosted on the domain controllers (AD-integrated zones)?",
+      "Why": "Then DNS health and AD health go together.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "dnsAd"
+    },
+    {
+      "ID": "Q-AD-07",
+      "Area": "Active Directory",
+      "Question": "Who owns DHCP?",
+      "Why": "Address problems usually land with whoever owns DHCP.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-08",
+      "Area": "Active Directory",
+      "Question": "Which servers are authorized DHCP servers?",
+      "Why": "Only authorized servers hand out addresses in AD.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "dhcp"
+    },
+    {
+      "ID": "Q-AD-09",
+      "Area": "Active Directory",
+      "Question": "Who owns PKI (certificates)?",
+      "Why": "Certificate expiry breaks logons, Wi-Fi, web sites and Citrix.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-10",
+      "Area": "Active Directory",
+      "Question": "Is there an internal enterprise CA?",
+      "Why": "Many services get certificates from it automatically.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "pki"
+    },
+    {
+      "ID": "Q-AD-11",
+      "Area": "Active Directory",
+      "Question": "Is Entra Connect / Cloud Sync in use?",
+      "Why": "Then changes in AD flow to Microsoft 365 / Entra ID.",
+      "WhoToAsk": "Identity / M365 team",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "entra"
+    },
+    {
+      "ID": "Q-AD-12",
+      "Area": "Active Directory",
+      "Question": "Which Entra tenant does this domain sync to?",
+      "Why": "Each tenant is a separate cloud identity space.",
+      "WhoToAsk": "Identity / M365 team",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-13",
+      "Area": "Active Directory",
+      "Question": "What is the joiner / mover / leaver process?",
+      "Why": "Most day-to-day AD requests follow it.",
+      "WhoToAsk": "Help desk / HR / IAM",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-14",
+      "Area": "Active Directory",
+      "Question": "Is any tooling used for account lifecycle?",
+      "Why": "A provisioning tool may own accounts you should not edit by hand.",
+      "WhoToAsk": "Help desk / IAM",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-15",
+      "Area": "Active Directory",
+      "Question": "When was the krbtgt password last reset?",
+      "Why": "An old krbtgt password keeps forged Kerberos tickets (golden tickets) valid.",
+      "WhoToAsk": "Outgoing admin / security",
+      "Type": "Date",
+      "Choices": [],
+      "Auto": "krbtgt"
+    },
+    {
+      "ID": "Q-AD-16",
+      "Area": "Active Directory",
+      "Question": "When was the last AD security assessment?",
+      "Why": "Baseline for the yearly tasks.",
+      "WhoToAsk": "Security team",
+      "Type": "Date",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-AD-17",
+      "Area": "Active Directory",
+      "Question": "Is the AD Recycle Bin enabled?",
+      "Why": "It lets you restore deleted objects with all their attributes.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "recycleBin"
+    },
+    {
+      "ID": "Q-AD-18",
+      "Area": "Active Directory",
+      "Question": "Is LAPS deployed?",
+      "Why": "LAPS gives every computer its own local admin password.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "Windows LAPS",
+        "Legacy LAPS",
+        "Both",
+        "No"
+      ],
+      "Auto": "laps"
+    },
+    {
+      "ID": "Q-AD-19",
+      "Area": "Active Directory",
+      "Question": "What is the forest functional level?",
+      "Why": "It decides which AD features can be used.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "forestMode"
+    },
+    {
+      "ID": "Q-AD-20",
+      "Area": "Active Directory",
+      "Question": "How many domain controllers are there, and in how many sites?",
+      "Why": "Your inventory of the servers that hold AD.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "dcs"
     },
     {
       "ID": "Q-CM-01",
       "Area": "SCCM / MECM",
-      "Question": "One SCCM hierarchy for both domains or one per domain? Which domain does the site server live in?",
-      "Why": "Affects discovery, boundaries, client push accounts.",
-      "WhoToAsk": "Outgoing admin"
+      "Question": "Is there one SCCM hierarchy for all domains, or one per domain?",
+      "Why": "Affects discovery, boundaries and client push accounts.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "One for all domains",
+        "One per domain",
+        "Other"
+      ],
+      "Auto": ""
     },
     {
       "ID": "Q-CM-02",
       "Area": "SCCM / MECM",
-      "Question": "What is the patch ring / deployment schedule after Patch Tuesday (pilot, prod, servers, DCs, Citrix images)?",
-      "Why": "Core monthly job.",
-      "WhoToAsk": "Outgoing admin / manager"
+      "Question": "Which domain is the site server in?",
+      "Why": "Admin accounts and permissions come from that domain.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "siteDomain"
     },
     {
       "ID": "Q-CM-03",
       "Area": "SCCM / MECM",
-      "Question": "Is co-management with Intune, CMG or tenant attach in use?",
-      "Why": "Changes which tool controls patching/apps.",
-      "WhoToAsk": "Outgoing admin"
+      "Question": "Which AD forests does SCCM discover?",
+      "Why": "Only discovered forests get clients and collections.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "cmForests"
     },
     {
       "ID": "Q-CM-04",
       "Area": "SCCM / MECM",
-      "Question": "Who maintains the SQL server for the site database?",
-      "Why": "Backups, maintenance, version support.",
-      "WhoToAsk": "DBA"
+      "Question": "What is the patch schedule after Patch Tuesday?",
+      "Why": "The core monthly job.",
+      "WhoToAsk": "Outgoing admin / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-CM-05",
       "Area": "SCCM / MECM",
-      "Question": "Where is the content source share and app packaging process documented?",
+      "Question": "What are the deployment rings (pilot, production, servers, DCs, Citrix images)?",
+      "Why": "Rings decide who gets patches first.",
+      "WhoToAsk": "Outgoing admin / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CM-06",
+      "Area": "SCCM / MECM",
+      "Question": "Are automatic deployment rules (ADRs) used for patching?",
+      "Why": "ADRs create the monthly update groups by themselves.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "adrs"
+    },
+    {
+      "ID": "Q-CM-07",
+      "Area": "SCCM / MECM",
+      "Question": "Is co-management with Intune in use?",
+      "Why": "Then some workloads (patching, apps) are controlled by Intune.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "comanagement"
+    },
+    {
+      "ID": "Q-CM-08",
+      "Area": "SCCM / MECM",
+      "Question": "Is a Cloud Management Gateway (CMG) in use?",
+      "Why": "A CMG manages clients over the internet.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "cmg"
+    },
+    {
+      "ID": "Q-CM-09",
+      "Area": "SCCM / MECM",
+      "Question": "Is tenant attach in use?",
+      "Why": "Devices then show in the Intune admin center.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CM-10",
+      "Area": "SCCM / MECM",
+      "Question": "Which SQL server hosts the site database?",
+      "Why": "Backups, maintenance and version support depend on it.",
+      "WhoToAsk": "DBA",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "sql"
+    },
+    {
+      "ID": "Q-CM-11",
+      "Area": "SCCM / MECM",
+      "Question": "Who maintains that SQL server?",
+      "Why": "Database problems need that person.",
+      "WhoToAsk": "DBA",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CM-12",
+      "Area": "SCCM / MECM",
+      "Question": "What SCCM version is the site on?",
+      "Why": "Versions go out of support; upgrades are a yearly job.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "cmVersion"
+    },
+    {
+      "ID": "Q-CM-13",
+      "Area": "SCCM / MECM",
+      "Question": "Where is the content source share?",
+      "Why": "Every new app or package starts there.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "contentShare"
+    },
+    {
+      "ID": "Q-CM-14",
+      "Area": "SCCM / MECM",
+      "Question": "Where is the app packaging process documented?",
       "Why": "Needed for every new app request.",
-      "WhoToAsk": "Outgoing admin"
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-CTX-01",
       "Area": "Citrix",
-      "Question": "Is NetScaler/Gateway managed by you or the network team? Firmware build and who patches it?",
-      "Why": "Critical security exposure.",
-      "WhoToAsk": "Network team / manager"
+      "Question": "Who manages NetScaler / Gateway - you or the network team?",
+      "Why": "NetScaler faces the internet: a critical security exposure.",
+      "WhoToAsk": "Network team / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-CTX-02",
       "Area": "Citrix",
-      "Question": "How are master images built and updated? Is there a runbook and rollback procedure?",
-      "Why": "Main monthly Citrix task.",
-      "WhoToAsk": "Outgoing admin"
+      "Question": "What firmware build is NetScaler on?",
+      "Why": "Old builds have known, actively exploited vulnerabilities.",
+      "WhoToAsk": "Network team",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-CTX-03",
       "Area": "Citrix",
-      "Question": "Profile solution (FSLogix / Citrix Profile Mgmt / WEM) and storage location?",
-      "Why": "Most user complaints trace to profiles.",
-      "WhoToAsk": "Outgoing admin"
+      "Question": "Who patches NetScaler?",
+      "Why": "Security fixes must not fall between teams.",
+      "WhoToAsk": "Network team / manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-CTX-04",
       "Area": "Citrix",
-      "Question": "Is Citrix Cloud / DaaS used for any part? Who is the Citrix account admin?",
-      "Why": "Determines where management happens and licensing.",
-      "WhoToAsk": "Manager / procurement"
+      "Question": "How are master images built and updated?",
+      "Why": "The main monthly Citrix task.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-05",
+      "Area": "Citrix",
+      "Question": "Is there a runbook for image updates?",
+      "Why": "Image updates touch every user.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-06",
+      "Area": "Citrix",
+      "Question": "Is there a rollback procedure for images?",
+      "Why": "A bad image must be undone quickly.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-07",
+      "Area": "Citrix",
+      "Question": "Which profile solution is used?",
+      "Why": "Most user complaints trace back to profiles.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "FSLogix",
+        "Citrix Profile Management",
+        "WEM",
+        "Roaming profiles",
+        "Other"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-08",
+      "Area": "Citrix",
+      "Question": "Where are user profiles stored?",
+      "Why": "Profile storage full or slow = slow or failed logons.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-09",
+      "Area": "Citrix",
+      "Question": "Is Citrix Cloud / DaaS used for any part?",
+      "Why": "Determines where management happens and how licensing works.",
+      "WhoToAsk": "Manager / procurement",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-10",
+      "Area": "Citrix",
+      "Question": "Who is the Citrix account admin (Citrix Cloud / licensing)?",
+      "Why": "Needed for licenses, support cases and downloads.",
+      "WhoToAsk": "Manager / procurement",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-CTX-11",
+      "Area": "Citrix",
+      "Question": "What version are the Delivery Controllers on?",
+      "Why": "Decides support status and upgrade paths.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "ctxVersion"
+    },
+    {
+      "ID": "Q-CTX-12",
+      "Area": "Citrix",
+      "Question": "Which license server is used?",
+      "Why": "No license server = users cannot connect after the grace period.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "ctxLicense"
+    },
+    {
+      "ID": "Q-CTX-13",
+      "Area": "Citrix",
+      "Question": "Is Local Host Cache enabled?",
+      "Why": "It keeps users connecting when the site database is down.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "lhc"
+    },
+    {
+      "ID": "Q-CTX-14",
+      "Area": "Citrix",
+      "Question": "How are machines provisioned?",
+      "Why": "Decides how images are updated.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Choice",
+      "Choices": [
+        "MCS",
+        "PVS",
+        "Manual / physical",
+        "Mixed"
+      ],
+      "Auto": "provisioning"
+    },
+    {
+      "ID": "Q-CTX-15",
+      "Area": "Citrix",
+      "Question": "Which hypervisor hosts the VDAs?",
+      "Why": "Power and provisioning go through it.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "hypervisor"
     },
     {
       "ID": "Q-VC-01",
       "Area": "vCenter / vSphere",
-      "Question": "How many vCenters and clusters? Which domain is the vCenter identity source?",
+      "Question": "How many vCenters are there?",
       "Why": "Defines your scope and access.",
-      "WhoToAsk": "Outgoing admin"
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Number",
+      "Choices": [],
+      "Auto": "vcCount"
     },
     {
       "ID": "Q-VC-02",
       "Area": "vCenter / vSphere",
-      "Question": "Who manages the storage arrays and SAN/network switches the hosts use?",
-      "Why": "Storage and network problems show up in vCenter first.",
-      "WhoToAsk": "Manager"
+      "Question": "How many clusters are there?",
+      "Why": "Each cluster has its own HA / DRS settings and capacity.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Number",
+      "Choices": [],
+      "Auto": "clusters"
     },
     {
       "ID": "Q-VC-03",
       "Area": "vCenter / vSphere",
-      "Question": "Broadcom license/subscription details and renewal date?",
-      "Why": "Recent licensing model changes.",
-      "WhoToAsk": "Procurement"
+      "Question": "Which domain is the vCenter identity source?",
+      "Why": "Decides which accounts can log on to vCenter.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
     },
     {
       "ID": "Q-VC-04",
       "Area": "vCenter / vSphere",
-      "Question": "Is there a host hardware support contract and out-of-band management access (iDRAC/iLO)?",
+      "Question": "Who manages the storage arrays?",
+      "Why": "Storage problems show up in vCenter first.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-VC-05",
+      "Area": "vCenter / vSphere",
+      "Question": "Who manages the SAN / network switches the hosts use?",
+      "Why": "Network problems show up as host or VM problems.",
+      "WhoToAsk": "Manager",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-VC-06",
+      "Area": "vCenter / vSphere",
+      "Question": "What Broadcom license / subscription is in place?",
+      "Why": "The licensing model changed recently.",
+      "WhoToAsk": "Procurement",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "licenses"
+    },
+    {
+      "ID": "Q-VC-07",
+      "Area": "vCenter / vSphere",
+      "Question": "When is the license / subscription renewal date?",
+      "Why": "An expired subscription stops support and updates.",
+      "WhoToAsk": "Procurement",
+      "Type": "Date",
+      "Choices": [],
+      "Auto": "licenseExpiry"
+    },
+    {
+      "ID": "Q-VC-08",
+      "Area": "vCenter / vSphere",
+      "Question": "Is there a host hardware support contract?",
       "Why": "Needed for hardware failures.",
-      "WhoToAsk": "Manager / vendor"
+      "WhoToAsk": "Manager / vendor",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-VC-09",
+      "Area": "vCenter / vSphere",
+      "Question": "Is there out-of-band access (iDRAC / iLO) to the hosts?",
+      "Why": "The way in when a host is hung.",
+      "WhoToAsk": "Manager / vendor",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": ""
+    },
+    {
+      "ID": "Q-VC-10",
+      "Area": "vCenter / vSphere",
+      "Question": "What hardware are the ESXi hosts?",
+      "Why": "Model and vendor decide drivers, firmware and support.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "hostHardware"
+    },
+    {
+      "ID": "Q-VC-11",
+      "Area": "vCenter / vSphere",
+      "Question": "What vCenter version is running?",
+      "Why": "Versions go out of support; upgrades are a yearly job.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "Text",
+      "Choices": [],
+      "Auto": "vcVersion"
+    },
+    {
+      "ID": "Q-VC-12",
+      "Area": "vCenter / vSphere",
+      "Question": "Is vSAN used?",
+      "Why": "Then storage health is part of vCenter health.",
+      "WhoToAsk": "Outgoing admin",
+      "Type": "YesNo",
+      "Choices": [
+        "Yes",
+        "No",
+        "Partly",
+        "Don't know"
+      ],
+      "Auto": "vsan"
     }
-  ]
+  ],
+  "OldIds": {
+    "Q-GEN-01": "Q-GEN-01",
+    "Q-GEN-02": "Q-GEN-03",
+    "Q-GEN-03": "Q-GEN-06",
+    "Q-GEN-04": "Q-GEN-08",
+    "Q-GEN-05": "Q-GEN-11",
+    "Q-GEN-06": "Q-GEN-14",
+    "Q-GEN-07": "Q-GEN-20",
+    "Q-AD-01": "Q-AD-01",
+    "Q-AD-02": "Q-AD-05",
+    "Q-AD-03": "Q-AD-11",
+    "Q-AD-04": "Q-AD-13",
+    "Q-AD-05": "Q-AD-15",
+    "Q-CM-01": "Q-CM-01",
+    "Q-CM-02": "Q-CM-04",
+    "Q-CM-03": "Q-CM-07",
+    "Q-CM-04": "Q-CM-11",
+    "Q-CM-05": "Q-CM-13",
+    "Q-CTX-01": "Q-CTX-01",
+    "Q-CTX-02": "Q-CTX-04",
+    "Q-CTX-03": "Q-CTX-07",
+    "Q-CTX-04": "Q-CTX-09",
+    "Q-VC-01": "Q-VC-01",
+    "Q-VC-02": "Q-VC-04",
+    "Q-VC-03": "Q-VC-06",
+    "Q-VC-04": "Q-VC-08"
+  }
 }

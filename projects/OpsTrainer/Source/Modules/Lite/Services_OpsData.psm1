@@ -11,7 +11,9 @@
 #                                   shipped content (written by the engine on start)
 #   <Data>\Training\MyTasks.json    your own tasks, and your edits of shipped ones
 #   <Data>\Training\Progress\<domain>.json   Status / Last done / Notes per task
-#   <Data>\Training\Answers\<domain>.json    answers to the questions
+#   <Data>\Training\Answers\<domain>.json    answers (Source: Discovered | Manual)
+#   <Data>\Training\Settings\<domain>.json   what discovery needs (site code, vCenters ...)
+#   <Data>\Training\Notes\<domain>.json      your journal notes per technology
 #   <Data>\Discovery\<domain>\<Platform>\<yyyyMMdd_HHmm>\   discovery output
 #
 # <domain> = Get-AppEnvironmentKey: the environment's Domain, else its name.
@@ -27,6 +29,20 @@ $script:OpsAreas = [ordered]@{
 $script:OpsFrequencies = @('1-Discovery', '2-Daily', '3-Weekly', '4-Monthly', '5-Quarterly', '6-Yearly')
 $script:OpsStatuses = @('Not started', 'Learning', 'Done', 'N/A')
 
+# The technologies: tab name, area code, discovery platform
+$script:OpsTech = @(
+    [pscustomobject]@{ Code = 'AD';  Tab = 'Active Directory'; Platform = 'AD' }
+    [pscustomobject]@{ Code = 'CM';  Tab = 'SCCM';             Platform = 'SCCM' }
+    [pscustomobject]@{ Code = 'CTX'; Tab = 'Citrix';           Platform = 'Citrix' }
+    [pscustomobject]@{ Code = 'VC';  Tab = 'vSphere';          Platform = 'vCenter' }
+    [pscustomobject]@{ Code = 'GEN'; Tab = 'General';          Platform = '' }
+)
+function Get-OpsTech {
+    [CmdletBinding()]
+    param([string]$Code = '')
+    if ($Code) { return @($script:OpsTech | Where-Object { $_.Code -eq $Code })[0] }
+    return $script:OpsTech
+}
 function Get-OpsAreas { return $script:OpsAreas }
 function Get-OpsFrequencies { return $script:OpsFrequencies }
 function Get-OpsStatuses { return $script:OpsStatuses }
@@ -113,7 +129,7 @@ function Write-OpsItems {
     [CmdletBinding()]
     param([Parameter(Mandatory)] [string]$Path, [Parameter(Mandatory)] [hashtable]$Map, [string]$Environment = '')
     $items = @($Map.Keys | Sort-Object | ForEach-Object { $Map[$_] })
-    Write-OpsJson -Path $Path -Object ([ordered]@{ Environment = $Environment; Items = $items })
+    Write-OpsJson -Path $Path -Object ([ordered]@{ Environment = $Environment; Version = 2; Items = $items })
 }
 
 # ---- tasks --------------------------------------------------------------------
@@ -256,10 +272,12 @@ function Get-OpsDueText {
 
 function Get-OpsQuestions {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $App)
+    param([Parameter(Mandatory)] $App, [string]$Code = '')
     $j = Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Questions.json')
     if (-not $j) { return @() }
-    return @($j.Questions | Where-Object { $_.ID })
+    $q = @($j.Questions | Where-Object { $_.ID })
+    if ($Code) { $q = @($q | Where-Object { $_.ID -like "Q-$Code-*" }) }
+    return $q
 }
 
 function Get-OpsAnswersPath {
@@ -270,19 +288,125 @@ function Get-OpsAnswersPath {
 }
 
 function Get-OpsAnswers {
+    # ID -> @{ ID; Answer; Source (Discovered | Manual); Evidence; Suggested; UpdatedUtc }
+    # Version 1 files (one question could ask several things) are moved to the
+    # split questions once: the old answer goes to the first new question.
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App, [string]$EnvKey = '')
-    return (Read-OpsItems -Path (Get-OpsAnswersPath -App $App -EnvKey $EnvKey))
+    $path = Get-OpsAnswersPath -App $App -EnvKey $EnvKey
+    $map = Read-OpsItems -Path $path
+    if ($map.Count -eq 0) { return $map }
+    $j = Read-OpsJson -Path $path
+    if ($j.PSObject.Properties['Version'] -and [int]$j.Version -ge 2) { return $map }
+    $old = (Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Questions.json')).OldIds
+    $new = @{}
+    foreach ($k in $map.Keys) {
+        $to = $(if ($old -and $old.PSObject.Properties[$k]) { [string]$old.$k } else { '' })
+        if (-not $to -or -not ([string]$map[$k].Answer).Trim()) { continue }
+        $new[$to] = [pscustomobject][ordered]@{ ID = $to; Answer = [string]$map[$k].Answer; Source = 'Manual'; Evidence = "Your answer to the old combined question $k"; Suggested = ''; UpdatedUtc = [string]$map[$k].UpdatedUtc }
+    }
+    try { Copy-Item -LiteralPath $path -Destination ($path + '.v1') -Force } catch { }
+    $envName = $(if ($EnvKey) { $EnvKey } else { Get-OpsEnvKey -App $App })
+    Write-OpsJson -Path $path -Object ([ordered]@{ Environment = $envName; Version = 2; Items = @($new.Keys | Sort-Object | ForEach-Object { $new[$_] }) })
+    return $new
 }
 
 function Save-OpsAnswer {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Id, [AllowEmptyString()] [string]$Answer = '', [string]$EnvKey = '')
+    param(
+        [Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Id,
+        [AllowEmptyString()] [string]$Answer = '',
+        [ValidateSet('Manual', 'Discovered')] [string]$Source = 'Manual',
+        [AllowEmptyString()] [string]$Evidence = '', [AllowEmptyString()] [string]$Suggested = '',
+        [string]$EnvKey = ''
+    )
     if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
     $path = Get-OpsAnswersPath -App $App -EnvKey $EnvKey
+    $map = Get-OpsAnswers -App $App -EnvKey $EnvKey
+    $map[$Id] = [pscustomobject][ordered]@{ ID = $Id; Answer = $Answer; Source = $Source; Evidence = $Evidence; Suggested = $Suggested; UpdatedUtc = (Get-OpsUtcNow) }
+    Write-OpsJson -Path $path -Object ([ordered]@{ Environment = $EnvKey; Version = 2; Items = @($map.Keys | Sort-Object | ForEach-Object { $map[$_] }) })
+}
+
+function Get-OpsAnswerDomains {
+    # Every domain that has answers (for Compare domains).
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App)
+    return @(Get-ChildItem -LiteralPath (Get-OpsPath -App $App 'Training' 'Answers') -Filter *.json -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName } | Sort-Object)
+}
+
+# ---- per-domain discovery settings (Training\Settings\<domain>.json) ----------------
+# Items format (ID = setting name, Value) so packs merge them like everything else.
+# Older copies kept them on the environment (Environment > Discovery): read as a fallback.
+
+$script:OpsSettingKeys = @('OpsAdDomains', 'OpsStaleDays', 'OpsCmSiteCode', 'OpsCmSiteServer', 'OpsCtxAdminAddress', 'OpsCtxStoreFrontOnly', 'OpsVcServers', 'OpsVcSnapshotDays')
+
+function Get-OpsDomainSettings {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $map = Read-OpsItems -Path (Get-OpsPath -App $App 'Training' 'Settings' ($EnvKey + '.json'))
+    $h = @{}
+    foreach ($k in $script:OpsSettingKeys) {
+        if ($map.ContainsKey($k)) { $h[$k] = [string]$map[$k].Value }
+        else { $h[$k] = [string]$App.GetSetting($k) }
+    }
+    return $h
+}
+
+function Save-OpsDomainSettings {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [hashtable]$Values, [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $path = Get-OpsPath -App $App 'Training' 'Settings' ($EnvKey + '.json')
     $map = Read-OpsItems -Path $path
-    $map[$Id] = [pscustomobject][ordered]@{ ID = $Id; Answer = $Answer; UpdatedUtc = (Get-OpsUtcNow) }
+    foreach ($k in $Values.Keys) {
+        $v = [string]$Values[$k]
+        if ($map.ContainsKey($k) -and [string]$map[$k].Value -eq $v) { continue }
+        $map[$k] = [pscustomobject][ordered]@{ ID = $k; Value = $v; UpdatedUtc = (Get-OpsUtcNow) }
+    }
     Write-OpsItems -Path $path -Map $map -Environment $EnvKey
+}
+
+# ---- journal notes (Training\Notes\<domain>.json) ------------------------------------------
+
+function Get-OpsNotes {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [string]$Code = '', [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $map = Read-OpsItems -Path (Get-OpsPath -App $App 'Training' 'Notes' ($EnvKey + '.json'))
+    return @($map.Values | Where-Object { -not ($_.PSObject.Properties['Deleted'] -and $_.Deleted) -and (-not $Code -or $_.Area -eq $Code) } | Sort-Object -Property CreatedUtc -Descending)
+}
+
+function Add-OpsNote {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Code, [Parameter(Mandatory)] [string]$Text, [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $path = Get-OpsPath -App $App 'Training' 'Notes' ($EnvKey + '.json')
+    $map = Read-OpsItems -Path $path
+    $now = Get-OpsUtcNow
+    $id = '{0}-{1}-{2}' -f $Code, ([DateTime]::UtcNow.ToString('yyyyMMddHHmmss')), (Get-Random -Maximum 1000)
+    $map[$id] = [pscustomobject][ordered]@{ ID = $id; Area = $Code; Text = $Text; CreatedUtc = $now; Deleted = $false; UpdatedUtc = $now }
+    Write-OpsItems -Path $path -Map $map -Environment $EnvKey
+}
+
+function Remove-OpsNote {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Id, [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $path = Get-OpsPath -App $App 'Training' 'Notes' ($EnvKey + '.json')
+    $map = Read-OpsItems -Path $path
+    if (-not $map.ContainsKey($Id)) { return }
+    $n = $map[$Id]; $n.Deleted = $true; $n.UpdatedUtc = (Get-OpsUtcNow)
+    Write-OpsItems -Path $path -Map $map -Environment $EnvKey
+}
+
+function Format-OpsLocalTime {
+    # '2026-12-03T15:16:00Z' -> '3 Dec 2026, 15:16' (local time)
+    [CmdletBinding()]
+    param([AllowEmptyString()] [string]$Utc)
+    $d = [datetime]::MinValue
+    if (-not $Utc -or -not [datetime]::TryParse($Utc, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::AdjustToUniversal -bor [System.Globalization.DateTimeStyles]::AssumeUniversal, [ref]$d)) { return $Utc }
+    return $d.ToLocalTime().ToString('d MMM yyyy, HH:mm')
 }
 
 # ---- shared UI bits -------------------------------------------------------------

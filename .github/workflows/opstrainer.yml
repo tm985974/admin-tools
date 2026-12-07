@@ -31,53 +31,42 @@ jobs:
           mkdir "%RUNNER_TEMP%\ot"
           call "projects\OpsTrainer\Build-App.cmd" -NoLite -NoPause -Output "%RUNNER_TEMP%\ot\OpsTrainerDev.exe"
 
-      - name: Start it and open every tab
+      - name: Start it with sample data and open every tab and sub tab (self-test)
         shell: powershell
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'ot'
           $exe = Join-Path $dir 'OpsTrainerDev.exe'
+          # made-up discovery output (two runs, so the report shows changes)
+          foreach ($stamp in '20261101_0900', '20261201_0900') {
+            $run = Join-Path $dir "OpsTrainerData\Discovery\Default\AD\$stamp"
+            $dom = Join-Path $run 'corp.example.test'
+            New-Item -ItemType Directory -Path $dom -Force | Out-Null
+            [pscustomobject]@{ Name = 'corp.example.test'; ForestMode = 'Windows2016Forest'; Domains = 'corp.example.test'; RootDomain = 'corp.example.test' } | Export-Csv (Join-Path $run 'Forest.csv') -NoTypeInformation -Encoding UTF8
+            [pscustomobject]@{ SchemaObjectVersion = 88; TombstoneLifetimeDays = 180; RecycleBinEnabled = 'True'; WindowsLAPSSchema = 'True'; LegacyLAPSSchema = 'False' } | Export-Csv (Join-Path $run 'Forest_Features.csv') -NoTypeInformation -Encoding UTF8
+            $dcs = @([pscustomobject]@{ HostName = 'dc01.corp.example.test'; IPv4Address = '10.0.0.10'; Site = 'HQ'; OperatingSystem = 'Windows Server 2022 Standard'; IsGlobalCatalog = 'True' })
+            if ($stamp -eq '20261201_0900') { $dcs += [pscustomobject]@{ HostName = 'dc02.corp.example.test'; IPv4Address = '10.0.1.10'; Site = 'Branch'; OperatingSystem = 'Windows Server 2025 Standard'; IsGlobalCatalog = 'True' } }
+            $dcs | Export-Csv (Join-Path $dom 'DomainControllers.csv') -NoTypeInformation -Encoding UTF8
+            1..250 | ForEach-Object { [pscustomobject]@{ Name = "SRV$_"; OperatingSystem = $(if ($_ % 3) { 'Windows Server 2022 Standard' } else { 'Windows Server 2016 Standard' }); OperatingSystemVersion = '10.0'; IPv4Address = "10.0.2.$($_ % 250)"; Enabled = 'True'; Description = 'sample' } } | Export-Csv (Join-Path $dom 'Servers.csv') -NoTypeInformation -Encoding UTF8
+            [pscustomobject]@{ SamAccountName = 'krbtgt'; Name = 'krbtgt'; PasswordLastSet = '2024-05-01 10:00:00' } | Export-Csv (Join-Path $dom 'krbtgt.csv') -NoTypeInformation -Encoding UTF8
+            [pscustomobject]@{ Result = 'None found'; Collected = (Get-Date) } | Export-Csv (Join-Path $dom 'Trusts.csv') -NoTypeInformation -Encoding UTF8
+            Set-Content -Path (Join-Path $dom 'dcdiag_errors_only.txt') -Value ''
+            Set-Content -Path (Join-Path $dom 'fsmo.txt') -Value 'Schema master  dc01.corp.example.test', 'PDC  dc01.corp.example.test'
+            Set-Content -Path (Join-Path $run 'run.log') -Value 'Ops Trainer test', 'ERROR: The term ''dfsrmig'' is not recognized (sample)'
+            [pscustomobject]@{ Platform = 'AD'; Environment = 'Default'; Script = 'Discover-AD.ps1'; Computer = 'CI'; StartedUtc = "$($stamp.Substring(0,4))-$($stamp.Substring(4,2))-$($stamp.Substring(6,2))T09:00:00Z"; FinishedUtc = ''; Result = 'Completed with errors (see run.log)' } | ConvertTo-Json | Set-Content (Join-Path $run 'run.json')
+          }
+          $env:OPSTRAINER_SELFTEST = '1'
           $p = Start-Process -FilePath $exe -WorkingDirectory $dir -PassThru
-          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-          $win = $null
-          for ($i = 0; $i -lt 60 -and -not $win; $i++) {
-            Start-Sleep -Seconds 1
-            $p.Refresh()
-            if ($p.HasExited) { break }
-            if ($p.MainWindowHandle -ne [IntPtr]::Zero) { $win = [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle) }
-          }
-          if (-not $win) { Write-Host "::error::the window did not appear (exited: $($p.HasExited))" }
-          else {
-            Start-Sleep -Seconds 3
-            $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::TabItem)
-            $tabs = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
-            Write-Host "Window: $($win.Current.Name) - $($tabs.Count) tab(s)"
-            if ($tabs.Count -eq 0) {
-              # fallback: focus the window and step through the tabs with Ctrl+Tab
-              Add-Type -AssemblyName System.Windows.Forms
-              Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);'
-              for ($k = 0; $k -lt 7; $k++) {
-                [void][W.U]::SetForegroundWindow($p.MainWindowHandle); Start-Sleep -Milliseconds 300
-                [System.Windows.Forms.SendKeys]::SendWait('^{TAB}'); Write-Host "  Ctrl+Tab $($k + 1)"; Start-Sleep -Seconds 2
-              }
-            }
-            foreach ($t in $tabs) {
-              Write-Host "  open tab: $($t.Current.Name)"
-              try { ($t.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)).Select() } catch { Write-Host "    (could not select: $($_.Exception.Message))" }
-              Start-Sleep -Seconds 2
-            }
-          }
-          Start-Sleep -Seconds 2
-          $alive = -not $p.HasExited
-          if ($alive) { Stop-Process -Id $p.Id -Force }
+          if (-not $p.WaitForExit(150000)) { Write-Host '::error::the self-test did not finish within 150 s'; Stop-Process -Id $p.Id -Force }
           $log = Get-ChildItem -Path $dir -Recurse -Filter 'Session.log' -ErrorAction SilentlyContinue | Select-Object -First 1
-          Write-Host "Data folder:"; Get-ChildItem -Path $dir -Recurse -Directory | ForEach-Object { '  ' + $_.FullName.Substring($dir.Length) }
           if (-not $log) { Write-Host '::error::no Session.log written'; exit 1 }
           Write-Host "---- $($log.FullName)"
           $lines = Get-Content -LiteralPath $log.FullName
           $lines | ForEach-Object { Write-Host $_ }
-          $errors = @($lines | Where-Object { $_ -match '\bERROR\b' })
+          $errors = @($lines | Where-Object { $_ -match '\b(ERROR|WARN)\b' })
           if (-not $log.FullName.StartsWith((Join-Path $dir 'OpsTrainerData'))) { Write-Host '::error::Session.log is not in the portable folder beside the EXE'; exit 1 }
-          if (-not $alive) { Write-Host '::error::the app exited by itself'; exit 1 }
-          if (-not $win) { exit 1 }
+          if (-not ($lines -match 'SelfTest\]? done|\[SelfTest\] done|SelfTest.*done')) { Write-Host '::error::the self-test did not reach the end'; exit 1 }
+          $subs = @($lines | Where-Object { $_ -match 'sub tab' }).Count
+          Write-Host "Sub tabs opened: $subs"
+          if ($subs -lt 15) { Write-Host "::error::only $subs sub tabs were opened"; exit 1 }
           if ($errors.Count) { $errors | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
-          Write-Host 'Started, every tab opened, no errors logged.'
+          Write-Host 'Started, every tab and sub tab opened, no errors or warnings logged.'

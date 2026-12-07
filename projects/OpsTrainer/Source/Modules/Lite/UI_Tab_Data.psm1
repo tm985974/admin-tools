@@ -12,6 +12,7 @@ function New-OpsDataTab {
         [Parameter(Mandatory)] $App
     )
     $st = @{ App = $App; Page = $Page }
+    Set-OpsPageStyle -Page $Page
 
     $hdr = New-Object System.Windows.Forms.Label
     $hdr.Text = 'Data and packs'; $hdr.Dock = 'Top'; $hdr.Height = 30
@@ -24,8 +25,8 @@ function New-OpsDataTab {
     $info = New-OpsTextBox -Multi -ReadOnly -App $App
     $info.Size = New-Object System.Drawing.Size(760, 150)
     $row1 = New-Object System.Windows.Forms.FlowLayoutPanel; $row1.AutoSize = $true
-    $btnOpen = $App.Theme.MakeButton('Open data folder')
-    $btnRefresh = $App.Theme.MakeButton('Refresh')
+    $btnOpen = (New-OpsButton 'Open data folder' -App $App)
+    $btnRefresh = (New-OpsButton 'Refresh' -App $App)
     $row1.Controls.AddRange(@($btnOpen, $btnRefresh))
 
     $sec2 = New-OpsLabel -Text 'Export a pack'; Set-SectionStyle -App $App -Label $sec2; $sec2.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
@@ -36,16 +37,16 @@ function New-OpsDataTab {
     $rbAll = New-Object System.Windows.Forms.RadioButton; $rbAll.Text = 'All domains'; $rbAll.AutoSize = $true
     $scope.Controls.AddRange(@($rbOne, $rbAll))
     $what = New-Object System.Windows.Forms.FlowLayoutPanel; $what.AutoSize = $true
-    $chkTraining = New-Object System.Windows.Forms.CheckBox; $chkTraining.Text = 'Progress, answers and your tasks'; $chkTraining.AutoSize = $true; $chkTraining.Checked = $true
+    $chkTraining = New-Object System.Windows.Forms.CheckBox; $chkTraining.Text = 'Progress, answers, notes and your tasks'; $chkTraining.AutoSize = $true; $chkTraining.Checked = $true
     $chkDiscovery = New-Object System.Windows.Forms.CheckBox; $chkDiscovery.Text = 'Discovery output'; $chkDiscovery.AutoSize = $true; $chkDiscovery.Checked = $true
     $chkEnv = New-Object System.Windows.Forms.CheckBox; $chkEnv.Text = 'Environments'; $chkEnv.AutoSize = $true; $chkEnv.Checked = $true
     $what.Controls.AddRange(@($chkTraining, $chkDiscovery, $chkEnv))
-    $btnExport = $App.Theme.MakeButton('Export pack...')
+    $btnExport = (New-OpsButton 'Export pack...' -App $App)
 
     $sec3 = New-OpsLabel -Text 'Import a pack'; Set-SectionStyle -App $App -Label $sec3; $sec3.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
     $note3 = New-OpsLabel -Text 'Merges into this copy: for progress, answers and your tasks the newer one wins; discovery runs are added when not here yet (never overwritten); environments are added when missing (needs the admin password or the developer build). You see what will change first.' -Muted -App $App
     $note3.MaximumSize = New-Object System.Drawing.Size(760, 0)
-    $btnImport = $App.Theme.MakeButton('Import pack...')
+    $btnImport = (New-OpsButton 'Import pack...' -App $App)
 
     $panel.Controls.AddRange(@($sec1, $info, $row1, $sec2, $note2, $scope, $what, $btnExport, $sec3, $note3, $btnImport))
     $Page.Controls.Add($panel)
@@ -185,6 +186,6 @@ function Import-OpsPackFromTab {
     }
     catch { $App.Log('ERROR', 'Pack', "import failed: $($_.Exception.Message)"); $App.SetStatus("Import failed: $($_.Exception.Message)", 'error') }
     finally { $pass = $null; if ($frm) { $frm.Cursor = 'Default' } }
-    foreach ($g in @($global:OpsTasksState, $global:OpsQuestionsState, $global:OpsResultsState)) { if ($g) { $g.Stale = $true } }
+    Set-OpsViewsStale
     Update-OpsDataInfo -State $State
 }

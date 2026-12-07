@@ -3,13 +3,14 @@
 # Builds the main-form tabs. Called once by _AppLauncher.ps1 with the empty
 # TabControl and the App context. One function per tab module keeps the Function
 # Map (function -> module) meaningful:
-#   Overview  -> New-OverviewTab       (Base/UI_Tab_Overview.psm1)   -- what Ops Trainer is, how data travels
-#   Tasks     -> New-OpsTasksTab       (Lite/UI_Tab_Tasks.psm1)      -- master task list + progress per domain
-#   Questions -> New-OpsQuestionsTab   (Lite/UI_Tab_Questions.psm1)  -- what to ask, answers per domain
-#   Discovery -> New-OpsDiscoveryTab   (Lite/UI_Tab_Discovery.psm1)  -- run the read-only inventory scripts
-#   Results   -> New-OpsResultsTab     (Lite/UI_Tab_Results.psm1)    -- browse / filter / compare the output
-#   Data      -> New-OpsDataTab        (Lite/UI_Tab_Data.psm1)       -- data folder, encrypted packs
-#   Environment -> New-EnvironmentTab  (Base/UI_Tab_Environment.psm1) -- one environment per domain; Discovery page (Lite/UI_Env_Discovery.psm1)
+#   Start here       -> New-OverviewTab    (Base/UI_Tab_Overview.psm1)  -- where you are, what next
+#   Active Directory -> New-OpsAdTab       (Lite/UI_OpsArea.psm1)       -- Tasks / Questions / Discovery
+#   SCCM             -> New-OpsSccmTab     (Lite/UI_OpsArea.psm1)
+#   Citrix           -> New-OpsCitrixTab   (Lite/UI_OpsArea.psm1)
+#   vSphere          -> New-OpsVsphereTab  (Lite/UI_OpsArea.psm1)
+#   General          -> New-OpsGeneralTab  (Lite/UI_OpsArea.psm1)       -- Tasks / Questions / Glossary
+#   Data             -> New-OpsDataTab     (Lite/UI_Tab_Data.psm1)      -- data folder, encrypted packs
+#   Settings         -> New-EnvironmentTab (Base/UI_Tab_Environment.psm1) -- one environment per domain
 #
 # Admin-tier tabs: drop a module in Modules\Admin, define its function, and add
 # it to $adminDefs below. It is built only when its function is present (admin
@@ -24,16 +25,19 @@ function Register-AppTabs {
 
     # Apply the saved app-wide logging settings (Settings\Logging.json) first.
     if (Get-Command Initialize-AppLogging -ErrorAction SilentlyContinue) { Initialize-AppLogging -App $App }
-    if (Get-Command Register-OpsEnvironmentPage -ErrorAction SilentlyContinue) { Register-OpsEnvironmentPage }
+
+    # Ops Trainer's journal look: larger, roomier main tabs
+    if (Get-Command New-OpsFont -ErrorAction SilentlyContinue) { $Tabs.Font = New-OpsFont -Size 10.5; $Tabs.Padding = New-Object System.Drawing.Point(18, 6) }
 
     $defs = @(
-        @{ Title = 'Overview';    Fn = 'New-OverviewTab' }
-        @{ Title = 'Tasks';       Fn = 'New-OpsTasksTab' }
-        @{ Title = 'Questions';   Fn = 'New-OpsQuestionsTab' }
-        @{ Title = 'Discovery';   Fn = 'New-OpsDiscoveryTab' }
-        @{ Title = 'Results';     Fn = 'New-OpsResultsTab' }
-        @{ Title = 'Data';        Fn = 'New-OpsDataTab' }
-        @{ Title = 'Environment'; Fn = 'New-EnvironmentTab' }
+        @{ Title = 'Start here';       Fn = 'New-OverviewTab' }
+        @{ Title = 'Active Directory'; Fn = 'New-OpsAdTab' }
+        @{ Title = 'SCCM';             Fn = 'New-OpsSccmTab' }
+        @{ Title = 'Citrix';           Fn = 'New-OpsCitrixTab' }
+        @{ Title = 'vSphere';          Fn = 'New-OpsVsphereTab' }
+        @{ Title = 'General';          Fn = 'New-OpsGeneralTab' }
+        @{ Title = 'Data';             Fn = 'New-OpsDataTab' }
+        @{ Title = 'Settings';         Fn = 'New-EnvironmentTab' }
     )
     $adminDefs = @(
         # @{ Title = 'Admin'; Fn = 'New-AdminTab' }   # example: add admin-tier tabs here
@@ -55,4 +59,37 @@ function Register-AppTabs {
     # see it (see Base\UI_LazyTab.psm1). Switching tabs also clears the status
     # message ($App.SetStatus).
     Enable-LazyTabActivation -Tabs $Tabs -App $App
+
+    # CI self-test (OPSTRAINER_SELFTEST=1): open every tab and sub tab once, log it, close.
+    if ($env:OPSTRAINER_SELFTEST -eq '1') { Start-OpsSelfTest -Tabs $Tabs -App $App }
+}
+
+function Start-OpsSelfTest {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [System.Windows.Forms.TabControl]$Tabs, [Parameter(Mandatory)] $App)
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 2500
+    $timer.Add_Tick({
+        $timer.Stop()
+        $App.Log('INFO', 'SelfTest', 'start')
+        foreach ($p in @($Tabs.TabPages)) {
+            try {
+                $Tabs.SelectedTab = $p; [System.Windows.Forms.Application]::DoEvents()
+                $App.Log('INFO', 'SelfTest', "tab $($p.Text)")
+                $queue = New-Object System.Collections.Queue; $queue.Enqueue($p)
+                while ($queue.Count) {
+                    $c = $queue.Dequeue()
+                    foreach ($k in @($c.Controls)) {
+                        if ($k -is [System.Windows.Forms.TabControl] -and $k -ne $Tabs) {
+                            foreach ($sp in @($k.TabPages)) { $k.SelectedTab = $sp; [System.Windows.Forms.Application]::DoEvents(); $App.Log('INFO', 'SelfTest', "  sub tab $($p.Text) > $($sp.Text)") }
+                        }
+                        $queue.Enqueue($k)
+                    }
+                }
+            } catch { $App.Log('ERROR', 'SelfTest', "$($p.Text): $($_.Exception.Message)") }
+        }
+        $App.Log('INFO', 'SelfTest', 'done')
+        try { $Tabs.FindForm().Close() } catch { }
+    }.GetNewClosure())
+    $timer.Start()
 }

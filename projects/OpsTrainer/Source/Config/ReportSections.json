@@ -1,0 +1,969 @@
+{
+  "_note": "How the discovery report shows each file. File = the CSV / TXT name without extension (* = wildcard). Mode: List = every row; Summary = the count (+ GroupBy breakdown, CountWhere lines), listed in full only when there are at most ListIfAtMost rows; Text = the text file. Files not listed here are shown as lists at the end.",
+  "AD": [
+    {
+      "File": "Forest",
+      "Mode": "List",
+      "Title": "The forest",
+      "What": "The top of AD: its domains, FSMO masters, global catalogs, sites and UPN suffixes.",
+      "Why": "Everything else sits inside it; the forest is the real security boundary."
+    },
+    {
+      "File": "Forest_Features",
+      "Mode": "List",
+      "Title": "Forest features",
+      "What": "Schema version, tombstone lifetime, Recycle Bin and LAPS schema.",
+      "Why": "Shows which safety nets (Recycle Bin, LAPS) exist and how long deleted objects are remembered."
+    },
+    {
+      "File": "Domain",
+      "Mode": "List",
+      "Title": "This domain",
+      "What": "Names, functional level and the FSMO role holders of the domain.",
+      "Why": "Tells you which DC does the special jobs (PDC, RID)."
+    },
+    {
+      "File": "DomainControllers",
+      "Mode": "List",
+      "Title": "Domain controllers",
+      "What": "Every DC with its IP, site, Windows version and roles.",
+      "Why": "If DCs are unhealthy, logons, GPOs and DNS break. Old Windows versions need upgrading."
+    },
+    {
+      "File": "ObjectCounts",
+      "Mode": "List",
+      "Title": "How big it is",
+      "What": "Number of users, computers, groups and OUs.",
+      "Why": "The size of what you look after."
+    },
+    {
+      "File": "fsmo",
+      "Mode": "Text",
+      "Title": "FSMO role holders (netdom)",
+      "What": "Which DC holds each of the five FSMO roles.",
+      "Why": "If that DC dies, those jobs stop until the role is moved."
+    },
+    {
+      "File": "Sites",
+      "Mode": "List",
+      "Title": "AD sites",
+      "What": "Locations defined in AD.",
+      "Why": "Decide which DC a computer uses."
+    },
+    {
+      "File": "Subnets",
+      "Mode": "Summary",
+      "Title": "Subnets",
+      "What": "IP ranges mapped to AD sites.",
+      "Why": "Missing subnets make computers use a far-away DC.",
+      "GroupBy": [
+        "Site"
+      ],
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "SiteLinks",
+      "Mode": "List",
+      "Title": "Site links",
+      "What": "How sites are connected for replication (cost, how often).",
+      "Why": "Slow or wrong links delay changes reaching other sites."
+    },
+    {
+      "File": "repadmin_replsummary",
+      "Mode": "Text",
+      "Title": "Replication summary (repadmin)",
+      "What": "Whether every DC copies changes from its partners, with failures.",
+      "Why": "Failing replication means DCs drift apart: different passwords, GPOs, objects."
+    },
+    {
+      "File": "repadmin_showrepl",
+      "Mode": "Summary",
+      "Title": "Replication details (repadmin)",
+      "What": "Every replication link between DCs.",
+      "Why": "Look for non-zero failure counts.",
+      "GroupBy": [
+        "Number of Failures"
+      ],
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "repadmin_showbackup",
+      "Mode": "Text",
+      "Title": "Last backup of each partition (repadmin)",
+      "What": "When AD was last backed up, per partition.",
+      "Why": "No recent backup = no safe way back after a disaster."
+    },
+    {
+      "File": "dcdiag_errors_only",
+      "Mode": "Text",
+      "Title": "DC health check (dcdiag, errors only)",
+      "What": "Only the tests that failed. Empty = healthy.",
+      "Why": "Early warning of AD trouble."
+    },
+    {
+      "File": "PDC_time_config",
+      "Mode": "Text",
+      "Title": "Time settings of the PDC (w32tm)",
+      "What": "Where the PDC emulator gets its time.",
+      "Why": "The whole domain takes its time from it; Kerberos breaks if clocks drift."
+    },
+    {
+      "File": "time_monitor",
+      "Mode": "Text",
+      "Title": "Time offset of every DC (w32tm)",
+      "What": "How far each DC's clock is from the reference.",
+      "Why": "More than a few minutes off = logon failures."
+    },
+    {
+      "File": "SYSVOL_dfsrmig_state",
+      "Mode": "Text",
+      "Title": "SYSVOL replication engine",
+      "What": "Whether SYSVOL replicates with DFSR (good) or the old FRS.",
+      "Why": "FRS is deprecated; newer Windows versions need DFSR."
+    },
+    {
+      "File": "Trusts",
+      "Mode": "List",
+      "Title": "Trusts",
+      "What": "Links to other domains and forests.",
+      "Why": "Broken trusts stop cross-domain access; open trusts are a risk."
+    },
+    {
+      "File": "PasswordPolicy_Default",
+      "Mode": "List",
+      "Title": "Default password policy",
+      "What": "Length, complexity, age and lockout rules for everyone.",
+      "Why": "A weak policy is an easy audit finding."
+    },
+    {
+      "File": "PasswordPolicy_FGPP",
+      "Mode": "List",
+      "Title": "Fine-grained password policies",
+      "What": "Stricter (or weaker) rules for specific groups.",
+      "Why": "Admins and service accounts often get their own rules."
+    },
+    {
+      "File": "krbtgt",
+      "Mode": "List",
+      "Title": "krbtgt password age",
+      "What": "When the krbtgt password was last changed.",
+      "Why": "Old = forged Kerberos tickets keep working. Reset twice a year is common."
+    },
+    {
+      "File": "PrivilegedGroupMembers",
+      "Mode": "List",
+      "Title": "Members of the admin groups",
+      "What": "Everyone (also through nested groups) in Domain Admins, Enterprise Admins and the other powerful groups.",
+      "Why": "These accounts can do anything - keep the list short and known."
+    },
+    {
+      "File": "gMSA_MSA",
+      "Mode": "List",
+      "Title": "Managed service accounts",
+      "What": "Service accounts whose password AD manages.",
+      "Why": "The safe way to run services."
+    },
+    {
+      "File": "Users_Stale_*",
+      "Mode": "Summary",
+      "Title": "Stale user accounts",
+      "What": "Enabled users that have not logged on for the stale period.",
+      "Why": "Forgotten accounts are easy targets."
+    },
+    {
+      "File": "Users_PwdNeverExpires",
+      "Mode": "Summary",
+      "Title": "Users whose password never expires",
+      "What": "Enabled users exempt from password changes.",
+      "Why": "Usually service accounts; each needs an owner and a long password.",
+      "ListIfAtMost": 25
+    },
+    {
+      "File": "Users_WithSPN_ServiceAccts",
+      "Mode": "Summary",
+      "Title": "User accounts with SPNs (service accounts)",
+      "What": "Users tied to services (SQL, web ...).",
+      "Why": "Their passwords can be cracked offline (kerberoasting) - they need long passwords.",
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "Users_AdminCount1",
+      "Mode": "Summary",
+      "Title": "Current and former admin accounts (adminCount = 1)",
+      "What": "Accounts that are or were in a privileged group.",
+      "Why": "Former admins that still have the flag should be cleaned up.",
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "EntraConnect_Accounts",
+      "Mode": "List",
+      "Title": "Entra Connect / sync accounts",
+      "What": "Accounts that Entra Connect (Azure AD Connect) created.",
+      "Why": "Present = AD is synced to the cloud."
+    },
+    {
+      "File": "Computers_ByOS",
+      "Mode": "List",
+      "Title": "Computers by Windows version",
+      "What": "How many computer accounts run each operating system.",
+      "Why": "Old versions are unsupported and need replacing."
+    },
+    {
+      "File": "Computers_Stale_*",
+      "Mode": "Summary",
+      "Title": "Stale computer accounts",
+      "What": "Enabled computers that have not logged on for the stale period.",
+      "Why": "Probably gone; clean up to keep counts honest.",
+      "GroupBy": [
+        "OperatingSystem"
+      ]
+    },
+    {
+      "File": "Servers",
+      "Mode": "Summary",
+      "Title": "Servers",
+      "What": "Computer accounts running a server Windows.",
+      "Why": "The server estate in AD.",
+      "GroupBy": [
+        "OperatingSystem"
+      ],
+      "CountWhere": [
+        {
+          "Column": "Enabled",
+          "Equals": "False",
+          "Label": "disabled"
+        }
+      ]
+    },
+    {
+      "File": "OUs",
+      "Mode": "Summary",
+      "Title": "Organizational units",
+      "What": "The OU structure.",
+      "Why": "GPOs and delegation are applied per OU.",
+      "CountWhere": [
+        {
+          "Column": "BlockInheritance",
+          "Equals": "True",
+          "Label": "block GPO inheritance"
+        },
+        {
+          "Column": "ProtectedFromAccidentalDeletion",
+          "Equals": "False",
+          "Label": "are not protected from accidental deletion"
+        }
+      ],
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "GPOs",
+      "Mode": "Summary",
+      "Title": "Group Policy Objects",
+      "What": "Every GPO with status and dates.",
+      "Why": "GPOs push settings to everyone they apply to.",
+      "GroupBy": [
+        "GpoStatus"
+      ],
+      "ListIfAtMost": 60
+    },
+    {
+      "File": "GPOs_Unlinked",
+      "Mode": "List",
+      "Title": "GPOs that are not linked anywhere",
+      "What": "GPOs that apply to nothing.",
+      "Why": "Clutter - candidates for clean-up (after checking)."
+    },
+    {
+      "File": "DNS_Zones",
+      "Mode": "List",
+      "Title": "DNS zones",
+      "What": "The DNS zones on the PDC.",
+      "Why": "AD-integrated zones replicate with AD."
+    },
+    {
+      "File": "DNS_Forwarders",
+      "Mode": "List",
+      "Title": "DNS forwarders",
+      "What": "Where DNS sends queries it cannot answer.",
+      "Why": "Wrong forwarders break internet names."
+    },
+    {
+      "File": "DNS_Scavenging",
+      "Mode": "List",
+      "Title": "DNS scavenging",
+      "What": "Automatic clean-up of old DNS records.",
+      "Why": "Off = stale records; too aggressive = missing records."
+    },
+    {
+      "File": "DHCP_AuthorizedServers",
+      "Mode": "List",
+      "Title": "Authorized DHCP servers",
+      "What": "Servers allowed to hand out IP addresses.",
+      "Why": "Know where DHCP lives before an address problem."
+    },
+    {
+      "File": "PKI_EnterpriseCAs",
+      "Mode": "List",
+      "Title": "Certificate authorities (PKI)",
+      "What": "Enterprise CAs published in AD.",
+      "Why": "Certificates for logons, Wi-Fi and servers come from here."
+    }
+  ],
+  "SCCM": [
+    {
+      "File": "Sites",
+      "Mode": "List",
+      "Title": "SCCM sites",
+      "What": "Each site with code, version and server.",
+      "Why": "The version decides support status and upgrades."
+    },
+    {
+      "File": "SiteDefinition_SQL",
+      "Mode": "List",
+      "Title": "Site database (SQL)",
+      "What": "Which SQL server and database hold the site.",
+      "Why": "Backups and SQL maintenance depend on it."
+    },
+    {
+      "File": "SiteSystemServers",
+      "Mode": "List",
+      "Title": "Site system servers",
+      "What": "Every server that plays an SCCM role.",
+      "Why": "Your SCCM server inventory."
+    },
+    {
+      "File": "SiteRoles",
+      "Mode": "List",
+      "Title": "Roles per server",
+      "What": "Which role (MP, DP, SUP ...) runs where.",
+      "Why": "Tells you where to look when a role fails."
+    },
+    {
+      "File": "SiteComponents",
+      "Mode": "Summary",
+      "Title": "Site components",
+      "What": "The site's internal services.",
+      "Why": "Failing components are listed in status messages.",
+      "ListIfAtMost": 0
+    },
+    {
+      "File": "SiteServer_Disks",
+      "Mode": "List",
+      "Title": "Site server disks",
+      "What": "Size and free space of the site server's disks.",
+      "Why": "A full disk stops SCCM."
+    },
+    {
+      "File": "SiteMaintenanceTasks",
+      "Mode": "List",
+      "Title": "Maintenance tasks",
+      "What": "Built-in clean-up and backup tasks.",
+      "Why": "The backup task is your SCCM recovery."
+    },
+    {
+      "File": "DiscoveryMethods",
+      "Mode": "List",
+      "Title": "Discovery methods",
+      "What": "How SCCM finds users and computers.",
+      "Why": "Off = new machines never appear."
+    },
+    {
+      "File": "ADForests",
+      "Mode": "List",
+      "Title": "AD forests discovered",
+      "What": "Forests SCCM looks into.",
+      "Why": "Only these forests get clients."
+    },
+    {
+      "File": "Boundaries",
+      "Mode": "Summary",
+      "Title": "Boundaries",
+      "What": "Network ranges SCCM uses to place clients.",
+      "Why": "Clients outside boundaries get no content.",
+      "GroupBy": [
+        "BoundaryType"
+      ],
+      "ListIfAtMost": 50
+    },
+    {
+      "File": "BoundaryGroups",
+      "Mode": "List",
+      "Title": "Boundary groups",
+      "What": "Which site systems each set of boundaries uses.",
+      "Why": "Decides the DP / MP clients talk to."
+    },
+    {
+      "File": "CMAccounts_NAA_Push_etc",
+      "Mode": "List",
+      "Title": "SCCM accounts",
+      "What": "Accounts SCCM uses (network access, client push ...).",
+      "Why": "Sensitive accounts - often admin on many machines."
+    },
+    {
+      "File": "AdminUsers_RBAC",
+      "Mode": "List",
+      "Title": "SCCM administrators",
+      "What": "Who can do what in the console.",
+      "Why": "Know who else can deploy to every machine."
+    },
+    {
+      "File": "ClientSettings",
+      "Mode": "List",
+      "Title": "Client settings",
+      "What": "Settings pushed to SCCM clients.",
+      "Why": "Control reboots, inventory, software center behaviour."
+    },
+    {
+      "File": "ClientPush",
+      "Mode": "List",
+      "Title": "Client push settings",
+      "What": "Automatic client install settings.",
+      "Why": ""
+    },
+    {
+      "File": "Collections",
+      "Mode": "List",
+      "Title": "Collections",
+      "What": "Groups of devices / users that deployments target.",
+      "Why": "Wrong membership = deployments reach the wrong machines."
+    },
+    {
+      "File": "MaintenanceWindows",
+      "Mode": "List",
+      "Title": "Maintenance windows",
+      "What": "When SCCM may install and reboot, per collection.",
+      "Why": "No window = installs whenever they are due."
+    },
+    {
+      "File": "SoftwareUpdatePoints",
+      "Mode": "List",
+      "Title": "Software update points",
+      "What": "Servers that sync updates from Microsoft.",
+      "Why": "No sync = no new patches."
+    },
+    {
+      "File": "ADRs",
+      "Mode": "List",
+      "Title": "Automatic deployment rules",
+      "What": "Rules that build the monthly update groups.",
+      "Why": "A failing ADR means missed patches (see LastErrorCode)."
+    },
+    {
+      "File": "SoftwareUpdateGroups",
+      "Mode": "List",
+      "Title": "Software update groups",
+      "What": "Sets of updates deployed together.",
+      "Why": ""
+    },
+    {
+      "File": "SUP_DeploymentPackages",
+      "Mode": "List",
+      "Title": "Update packages",
+      "What": "Where downloaded updates are stored.",
+      "Why": "They grow every month - check the size."
+    },
+    {
+      "File": "DistributionPoints",
+      "Mode": "List",
+      "Title": "Distribution points",
+      "What": "Servers that hold content for clients.",
+      "Why": ""
+    },
+    {
+      "File": "DistributionPointInfo",
+      "Mode": "List",
+      "Title": "Distribution point details",
+      "What": "PXE, pull DP and drive per DP.",
+      "Why": ""
+    },
+    {
+      "File": "DPGroups",
+      "Mode": "List",
+      "Title": "Distribution point groups",
+      "What": "Groups used to send content to many DPs at once.",
+      "Why": ""
+    },
+    {
+      "File": "Applications",
+      "Mode": "List",
+      "Title": "Applications",
+      "What": "Every application in SCCM.",
+      "Why": "What can be installed through Software Center."
+    },
+    {
+      "File": "Packages",
+      "Mode": "List",
+      "Title": "Packages",
+      "What": "Older-style packages and their source paths.",
+      "Why": "The source path shows the content share."
+    },
+    {
+      "File": "TaskSequences",
+      "Mode": "List",
+      "Title": "Task sequences",
+      "What": "Automated Windows installs (OSD).",
+      "Why": ""
+    },
+    {
+      "File": "BootImages",
+      "Mode": "List",
+      "Title": "Boot images",
+      "What": "Windows PE images for OSD / PXE.",
+      "Why": "Must match the ADK version."
+    },
+    {
+      "File": "OSImages",
+      "Mode": "List",
+      "Title": "Operating system images",
+      "What": "Windows images used by task sequences.",
+      "Why": ""
+    },
+    {
+      "File": "Deployments",
+      "Mode": "List",
+      "Title": "Deployments",
+      "What": "What is deployed to which collection, with success / error counts.",
+      "Why": "Errors here are your to-do list."
+    },
+    {
+      "File": "Devices_AllSystems",
+      "Mode": "Summary",
+      "Title": "Devices",
+      "What": "Every device SCCM knows.",
+      "Why": "Inactive devices or missing clients need attention.",
+      "GroupBy": [
+        "DeviceOS",
+        "IsClient",
+        "IsActive"
+      ]
+    },
+    {
+      "File": "ClientVersions",
+      "Mode": "List",
+      "Title": "Client versions",
+      "What": "How many devices run each SCCM client version.",
+      "Why": "Old clients miss features and fixes."
+    },
+    {
+      "File": "StatusMessages_Errors_24h",
+      "Mode": "Summary",
+      "Title": "Errors in the last 24 hours",
+      "What": "Error status messages from SCCM components.",
+      "Why": "Where SCCM troubleshooting starts.",
+      "GroupBy": [
+        "Component"
+      ],
+      "ListIfAtMost": 30
+    },
+    {
+      "File": "CloudManagementGateway",
+      "Mode": "List",
+      "Title": "Cloud Management Gateway",
+      "What": "Internet client management through Azure.",
+      "Why": "Needs a valid certificate; check the expiry date."
+    },
+    {
+      "File": "CoManagement",
+      "Mode": "List",
+      "Title": "Co-management",
+      "What": "Sharing device management with Intune.",
+      "Why": ""
+    }
+  ],
+  "Citrix": [
+    {
+      "File": "Site",
+      "Mode": "List",
+      "Title": "Citrix site",
+      "What": "Licensing, database and resilience settings of the site.",
+      "Why": "The license server and Local Host Cache are here."
+    },
+    {
+      "File": "Controllers",
+      "Mode": "List",
+      "Title": "Delivery controllers",
+      "What": "The brokers and their versions.",
+      "Why": "If all are down, nobody connects."
+    },
+    {
+      "File": "SiteDB_Connection",
+      "Mode": "List",
+      "Title": "Site database",
+      "What": "Where the site database lives (password hidden).",
+      "Why": ""
+    },
+    {
+      "File": "BrokerServiceStatus",
+      "Mode": "List",
+      "Title": "Broker service",
+      "What": "Is the broker service OK?",
+      "Why": ""
+    },
+    {
+      "File": "Zones",
+      "Mode": "List",
+      "Title": "Zones",
+      "What": "Locations with their own controllers.",
+      "Why": ""
+    },
+    {
+      "File": "Administrators",
+      "Mode": "List",
+      "Title": "Citrix administrators",
+      "What": "Who can manage the site, with what rights.",
+      "Why": ""
+    },
+    {
+      "File": "HostingConnections",
+      "Mode": "List",
+      "Title": "Hosting connections",
+      "What": "Links to the hypervisor.",
+      "Why": "Broken = no power actions, no new machines."
+    },
+    {
+      "File": "HostingConnections_Detail",
+      "Mode": "List",
+      "Title": "Hosting connection details",
+      "What": "Type, address and account of each hypervisor link.",
+      "Why": ""
+    },
+    {
+      "File": "HostingUnits_Resources",
+      "Mode": "List",
+      "Title": "Hosting resources",
+      "What": "Storage and networks Citrix may use.",
+      "Why": ""
+    },
+    {
+      "File": "MCS_ProvisioningSchemes",
+      "Mode": "List",
+      "Title": "MCS schemes",
+      "What": "How MCS builds machines (image, size).",
+      "Why": "The master image named here is what you update."
+    },
+    {
+      "File": "MachineCatalogs",
+      "Mode": "List",
+      "Title": "Machine catalogs",
+      "What": "Sets of machines built the same way.",
+      "Why": ""
+    },
+    {
+      "File": "DeliveryGroups",
+      "Mode": "List",
+      "Title": "Delivery groups",
+      "What": "Which users get which machines, apps and desktops.",
+      "Why": ""
+    },
+    {
+      "File": "PublishedApps",
+      "Mode": "List",
+      "Title": "Published apps",
+      "What": "Every app users can launch.",
+      "Why": "What users actually use."
+    },
+    {
+      "File": "AccessPolicyRules",
+      "Mode": "List",
+      "Title": "Access policy rules",
+      "What": "Who may connect, from where, how.",
+      "Why": ""
+    },
+    {
+      "File": "EntitlementRules",
+      "Mode": "List",
+      "Title": "Entitlement rules",
+      "What": "Desktop entitlements.",
+      "Why": ""
+    },
+    {
+      "File": "RebootSchedules",
+      "Mode": "List",
+      "Title": "Reboot schedules",
+      "What": "When machines restart.",
+      "Why": "Restarts keep machines clean."
+    },
+    {
+      "File": "Machines",
+      "Mode": "Summary",
+      "Title": "Machines",
+      "What": "Every VDA machine.",
+      "Why": "Unregistered or in-maintenance machines cannot take users.",
+      "GroupBy": [
+        "DesktopGroupName",
+        "RegistrationState",
+        "PowerState"
+      ]
+    },
+    {
+      "File": "VDA_Versions",
+      "Mode": "List",
+      "Title": "VDA versions",
+      "What": "How many machines run each VDA version.",
+      "Why": ""
+    },
+    {
+      "File": "Machines_Unregistered_PoweredOn",
+      "Mode": "List",
+      "Title": "Machines on but not registered",
+      "What": "Running machines the controllers cannot use.",
+      "Why": "A to-do list: these machines are not serving users."
+    },
+    {
+      "File": "Machines_InMaintenance",
+      "Mode": "List",
+      "Title": "Machines in maintenance mode",
+      "What": "Machines taken out of service.",
+      "Why": "Forgotten maintenance mode = lost capacity."
+    },
+    {
+      "File": "Sessions_ByDeliveryGroup",
+      "Mode": "List",
+      "Title": "Sessions per delivery group",
+      "What": "Current user sessions.",
+      "Why": ""
+    },
+    {
+      "File": "ConfigLog_Last30Days",
+      "Mode": "Summary",
+      "Title": "Changes in the last 30 days",
+      "What": "Who changed what in Citrix.",
+      "Why": "Useful to learn what the team does.",
+      "GroupBy": [
+        "User"
+      ],
+      "ListIfAtMost": 40
+    },
+    {
+      "File": "SF_Deployment",
+      "Mode": "List",
+      "Title": "StoreFront deployment",
+      "What": "The StoreFront base URL.",
+      "Why": ""
+    },
+    {
+      "File": "SF_ServerGroup",
+      "Mode": "List",
+      "Title": "StoreFront servers",
+      "What": "Servers in the StoreFront group.",
+      "Why": ""
+    },
+    {
+      "File": "SF_Stores",
+      "Mode": "List",
+      "Title": "StoreFront stores",
+      "What": "Stores and the controllers they use.",
+      "Why": ""
+    },
+    {
+      "File": "SF_ReceiverForWeb",
+      "Mode": "List",
+      "Title": "Receiver for Web sites",
+      "What": "The web pages users open.",
+      "Why": ""
+    },
+    {
+      "File": "SF_Gateways",
+      "Mode": "List",
+      "Title": "Gateways",
+      "What": "NetScaler Gateways StoreFront trusts.",
+      "Why": ""
+    },
+    {
+      "File": "LocalCerts_*",
+      "Mode": "List",
+      "Title": "Certificates on this server",
+      "What": "Certificates with days left.",
+      "Why": "Expired certificates break StoreFront and XML connections."
+    }
+  ],
+  "vCenter": [
+    {
+      "File": "vCenter",
+      "Mode": "List",
+      "Title": "vCenter",
+      "What": "Version and build.",
+      "Why": "Versions go out of support."
+    },
+    {
+      "File": "Licenses",
+      "Mode": "List",
+      "Title": "Licenses",
+      "What": "License editions, usage and expiry (last 5 characters of keys only).",
+      "Why": "Expiry stops support and features."
+    },
+    {
+      "File": "Datacenters",
+      "Mode": "List",
+      "Title": "Datacenters",
+      "What": "Top-level containers in vCenter.",
+      "Why": ""
+    },
+    {
+      "File": "Clusters",
+      "Mode": "List",
+      "Title": "Clusters",
+      "What": "HA, DRS, EVC and vSAN settings, with host and VM counts.",
+      "Why": "HA off = a host failure takes its VMs down."
+    },
+    {
+      "File": "Hosts",
+      "Mode": "List",
+      "Title": "ESXi hosts",
+      "What": "Every host: version, hardware, serial, CPU / memory use.",
+      "Why": "Hardware and versions decide support and patching."
+    },
+    {
+      "File": "Hosts_NTP",
+      "Mode": "List",
+      "Title": "Host time servers",
+      "What": "NTP servers per host.",
+      "Why": "Wrong time breaks logons and logs."
+    },
+    {
+      "File": "Hosts_DNS",
+      "Mode": "List",
+      "Title": "Host DNS settings",
+      "What": "DNS servers and domain per host.",
+      "Why": ""
+    },
+    {
+      "File": "Hosts_Services_SSH_NTP",
+      "Mode": "List",
+      "Title": "SSH and NTP services",
+      "What": "Whether SSH / NTP are running per host.",
+      "Why": "SSH should normally be off."
+    },
+    {
+      "File": "Hosts_VMkernel",
+      "Mode": "List",
+      "Title": "VMkernel adapters",
+      "What": "Host network interfaces and what traffic they carry.",
+      "Why": ""
+    },
+    {
+      "File": "Hosts_HBAs",
+      "Mode": "List",
+      "Title": "Storage adapters",
+      "What": "HBAs per host.",
+      "Why": ""
+    },
+    {
+      "File": "vSwitch_Standard",
+      "Mode": "List",
+      "Title": "Standard switches",
+      "What": "Per-host virtual switches.",
+      "Why": ""
+    },
+    {
+      "File": "vSwitch_Distributed",
+      "Mode": "List",
+      "Title": "Distributed switches",
+      "What": "Virtual switches shared by many hosts.",
+      "Why": ""
+    },
+    {
+      "File": "PortGroups",
+      "Mode": "List",
+      "Title": "Port groups (VM networks)",
+      "What": "Networks and VLANs VMs connect to.",
+      "Why": ""
+    },
+    {
+      "File": "Datastores",
+      "Mode": "List",
+      "Title": "Datastores",
+      "What": "Storage with free space.",
+      "Why": "Below ~15% free needs attention; full = VMs stop."
+    },
+    {
+      "File": "DatastoreClusters",
+      "Mode": "List",
+      "Title": "Datastore clusters",
+      "What": "Storage DRS groups.",
+      "Why": ""
+    },
+    {
+      "File": "VMs",
+      "Mode": "List",
+      "Title": "Virtual machines",
+      "What": "Every VM with OS, size, host and tools status.",
+      "Why": "Your server estate."
+    },
+    {
+      "File": "Templates",
+      "Mode": "List",
+      "Title": "VM templates",
+      "What": "Templates for new VMs.",
+      "Why": ""
+    },
+    {
+      "File": "ContentLibraries",
+      "Mode": "List",
+      "Title": "Content libraries",
+      "What": "Stores for templates and ISOs.",
+      "Why": ""
+    },
+    {
+      "File": "Snapshots",
+      "Mode": "List",
+      "Title": "Snapshots",
+      "What": "Every snapshot with age and size.",
+      "Why": "Old snapshots grow and slow VMs - they are not backups."
+    },
+    {
+      "File": "VMs_NeedConsolidation",
+      "Mode": "List",
+      "Title": "VMs that need consolidation",
+      "What": "VMs with leftover snapshot files.",
+      "Why": ""
+    },
+    {
+      "File": "Alarms_Triggered",
+      "Mode": "List",
+      "Title": "Active alarms",
+      "What": "Alarms firing right now.",
+      "Why": "Your to-do list in vCenter."
+    },
+    {
+      "File": "AlarmDefinitions_Enabled",
+      "Mode": "Summary",
+      "Title": "Alarm definitions",
+      "What": "Enabled alarms and whether they send e-mail.",
+      "Why": "No e-mail action = nobody hears about problems.",
+      "CountWhere": [
+        {
+          "Column": "HasEmailAction",
+          "Equals": "True",
+          "Label": "send e-mail"
+        }
+      ],
+      "ListIfAtMost": 0
+    },
+    {
+      "File": "Permissions",
+      "Mode": "List",
+      "Title": "Permissions",
+      "What": "Who has which role where.",
+      "Why": ""
+    },
+    {
+      "File": "Roles_Custom",
+      "Mode": "List",
+      "Title": "Custom roles",
+      "What": "Roles made in this vCenter.",
+      "Why": ""
+    },
+    {
+      "File": "Events_Problems_7d",
+      "Mode": "Summary",
+      "Title": "Problems in the last 7 days",
+      "What": "Error / failure events.",
+      "Why": "Recurring events point at real problems.",
+      "GroupBy": [
+        "Type"
+      ],
+      "ListIfAtMost": 30
+    }
+  ]
+}

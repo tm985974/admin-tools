@@ -7,12 +7,21 @@ Built on AppTemplate.
 
 | Tab | What it does |
 |---|---|
-| **Tasks** | The master list (`GEN-`, `AD-`, `CM-`, `CTX-`, `VC-` IDs). **Status**, **Last done** and **Notes** per domain; recurring tasks show when they are due again. **New task** / **Edit task** (kept in `Training\MyTasks.json`; **Delete task** brings a shipped task's text back). |
-| **Questions** | What to find out, why, and who to ask. Your answers are kept per domain. |
-| **Discovery** | Runs `Discover-AD/SCCM/Citrix/vCenter.ps1` for the active domain, in the background. The command window shows the call and the whole script first. **Save script as .ps1** and **Import output folder** for servers where the app cannot run. |
-| **Results** | Every run, per domain and platform: a CSV in a filterable grid, text output, **Compare with previous run** (rows added / removed), **Open file**, **Delete run**. |
+| **Start here** | Where you are in each technology for the active domain, and what to do next. |
+| **Active Directory**, **SCCM**, **Citrix**, **vSphere** | One tab per technology, each with the same sub tabs: **Tasks** (the master list for that area: Status, Last done, your notes, when it is due again), **Questions** (one question per ID, answered by discovery where possible, or by you; **Compare domains**), **Discovery** (its settings, a readiness line, **Run discovery**, notes, and the readable report). |
+| **General** | Cross-platform tasks and questions, and the **Glossary**. |
 | **Data** | Where the data is kept, and encrypted packs: **Export pack** / **Import pack**. |
-| **Environment** | One environment per domain. **Domain** (progress and answers are kept under it) and the **Discovery** page: AD domains, stale days, SCCM site code and server, Delivery Controller, vCenter servers, snapshot age. |
+| **Settings** | One environment per domain: the **Domain** field decides where progress, answers, notes and discovery are filed. |
+
+Technical terms (about 150, `Config\Glossary.json`) are underlined in every readable
+page: rest the mouse on one for what it stands for, what it is and why it matters.
+
+The **report** is one page per technology: a bold title per section, what it is and why
+it matters, then the data - counts and breakdowns for the big categories (users,
+computers, devices, VDA machines), full lists for apps, packages, VMs and hosts
+(`Config\ReportSections.json`). It says **DISCOVERED** (when, which computer) or
+**ENTERED MANUALLY** (your notes), shows problems from the run log and what changed
+since the previous run.
 
 ## Data that travels
 
@@ -23,7 +32,9 @@ app uses `%LOCALAPPDATA%\OpsTrainerData` and says so.
 ```
 OpsTrainerData\
   Training\Progress\<domain>.json    Status / Last done / Notes per task
-  Training\Answers\<domain>.json     answers
+  Training\Answers\<domain>.json     answers (Source: Discovered | Manual, Evidence)
+  Training\Settings\<domain>.json    discovery settings (site code, vCenters ...)
+  Training\Notes\<domain>.json       your journal notes per technology
   Training\MyTasks.json              your tasks and edits of shipped ones
   Discovery\<domain>\<AD|SCCM|Citrix|vCenter>\<yyyyMMdd_HHmm>\   CSVs, text output, run.log, run.json
   Scripts\  Packs\                   saved scripts, packs you made
@@ -38,10 +49,12 @@ environments are added when missing (admin password or developer build).
 
 ## Content
 
-`Config\Tasks.json`, `Questions.json` and `DiscoveryScripts.json` come from
-`IT_Ops_Discovery_Master.xlsx` (sheets Master, Info Needed, Scripts). Keep the
-columns and the ID scheme when updating them; new shipped rows show up by ID and
-your progress is untouched.
+`Config\Tasks.json` and `DiscoveryScripts.json` come from
+`IT_Ops_Discovery_Master.xlsx` (sheets Master and Scripts). Keep the columns and the
+ID scheme when updating them; new shipped rows show up by ID and your progress is
+untouched. `Questions.json` is the "Info Needed" sheet split into one question per ID
+(81), each with an answer type and, where discovery can answer it, the rule
+(`Modules\Lite\Services_OpsAnswers.psm1`); `OldIds` maps the 1.0 IDs.
 
 The scripts are embedded in `Modules\Lite\Services_OpsScripts.psm1` (a `.ps1` under
 `Modules` is not packed). They are the originals plus `-NoTranscript`, an `-OutPath`

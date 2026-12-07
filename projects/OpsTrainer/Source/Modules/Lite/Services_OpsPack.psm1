@@ -282,8 +282,16 @@ function Import-OpsPack {
         $seg = $name.Split('/')
         $dest = Join-Path $root ($name.Replace('/', '\'))
         if ($seg[0] -eq 'Training' -and $name -like '*.json') {
-            $local = Read-OpsItems -Path $dest
+            $local = $(if ($seg.Count -ge 2 -and $seg[1] -eq 'Answers') { Get-OpsAnswers -App $App -EnvKey ([System.IO.Path]::GetFileNameWithoutExtension($name)) } else { Read-OpsItems -Path $dest })
             $j = ConvertFrom-OpsPackJson $pack.Entries[$name]
+            if ($seg.Count -ge 2 -and $seg[1] -eq 'Answers' -and -not ($j.PSObject.Properties['Version'] -and [int]$j.Version -ge 2)) {
+                # a pack from Ops Trainer 1.0: answers to the old combined questions -> the first split question
+                $old = (Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Questions.json')).OldIds
+                $j = [pscustomobject]@{ Environment = $j.Environment; Items = @(foreach ($i in @($j.Items)) {
+                    if ($old -and $i.ID -and $old.PSObject.Properties[[string]$i.ID] -and ([string]$i.Answer).Trim()) {
+                        [pscustomobject]@{ ID = [string]$old.([string]$i.ID); Answer = [string]$i.Answer; Source = 'Manual'; Evidence = "Old combined question $($i.ID)"; Suggested = ''; UpdatedUtc = [string]$i.UpdatedUtc }
+                    } }) }
+            }
             $changed = $false
             foreach ($i in @($j.Items)) {
                 if (-not $i.ID) { continue }

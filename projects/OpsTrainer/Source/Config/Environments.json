@@ -17,7 +17,7 @@
             "OpsVcSnapshotDays": 3,
             "FilterAsYouType": true,
             "LogMaxKB": 5120,
-            "Notes": "One environment per domain you work in. Set the Domain (progress and answers are kept per domain) and the Discovery page (site code, Delivery Controller, vCenters)."
+            "Notes": "One environment per domain you work in. Set the Domain: progress, answers, notes and discovery are kept per domain. Each technology's Discovery tab holds its own settings."
         }
     ]
 }

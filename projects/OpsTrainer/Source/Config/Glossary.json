@@ -1,0 +1,1275 @@
+{
+  "_note": "Hover help for technical terms (any text in Ops Trainer: tasks, questions, the discovery report). Term and Also are matched as whole words (a trailing s is allowed). Add your own terms here.",
+  "Terms": [
+    {
+      "Term": "AD",
+      "Also": [],
+      "StandsFor": "Active Directory",
+      "What": "Microsoft's directory: the database of users, computers, groups and policies for a Windows network.",
+      "Why": "Almost everything (logons, file access, SCCM, Citrix, vCenter logons) depends on it."
+    },
+    {
+      "Term": "DNS",
+      "Also": [],
+      "StandsFor": "Domain Name System",
+      "What": "Turns names (server01.corp.local) into IP addresses.",
+      "Why": "AD cannot work without DNS - most \"AD problems\" are really DNS problems."
+    },
+    {
+      "Term": "DHCP",
+      "Also": [],
+      "StandsFor": "Dynamic Host Configuration Protocol",
+      "What": "Hands out IP addresses to computers automatically.",
+      "Why": "No DHCP = new or rebooted machines get no network."
+    },
+    {
+      "Term": "PKI",
+      "Also": [],
+      "StandsFor": "Public Key Infrastructure",
+      "What": "The certificate system: certificate authorities that issue and revoke certificates.",
+      "Why": "Expired or broken certificates stop logons, Wi-Fi, web sites and Citrix."
+    },
+    {
+      "Term": "CA",
+      "Also": [
+        "enterprise CA"
+      ],
+      "StandsFor": "Certificate Authority",
+      "What": "A server that issues certificates. An \"enterprise CA\" is integrated with AD.",
+      "Why": "If it is down or its certificate expires, new certificates cannot be issued."
+    },
+    {
+      "Term": "MFA",
+      "Also": [],
+      "StandsFor": "Multi-Factor Authentication",
+      "What": "Logging on with something extra besides a password (an app, a token).",
+      "Why": "Stops most stolen-password attacks; often required for admin accounts."
+    },
+    {
+      "Term": "PAW",
+      "Also": [],
+      "StandsFor": "Privileged Access Workstation",
+      "What": "A locked-down computer used only for admin work.",
+      "Why": "Keeps admin credentials away from email and web browsing, where attacks start."
+    },
+    {
+      "Term": "jump server",
+      "Also": [
+        "jump box",
+        "jump host"
+      ],
+      "StandsFor": "Jump server / jump box",
+      "What": "A server admins log on to first, then manage other systems from.",
+      "Why": "It is often the only place admin tools may run."
+    },
+    {
+      "Term": "CAB",
+      "Also": [],
+      "StandsFor": "Change Advisory Board",
+      "What": "The group that reviews and approves changes.",
+      "Why": "Changes without approval can get you in trouble even when they work."
+    },
+    {
+      "Term": "CMDB",
+      "Also": [],
+      "StandsFor": "Configuration Management Database",
+      "What": "The inventory of systems and how they relate.",
+      "Why": "Shows what depends on a server before you touch it."
+    },
+    {
+      "Term": "ITSM",
+      "Also": [],
+      "StandsFor": "IT Service Management",
+      "What": "The ticketing / process tool (ServiceNow, Jira Service Management ...).",
+      "Why": "Where incidents, requests and change records live."
+    },
+    {
+      "Term": "runbook",
+      "Also": [],
+      "StandsFor": "Runbook",
+      "What": "Step-by-step instructions for a routine or emergency task.",
+      "Why": "Lets anyone (you at 3 a.m.) do the task the same, safe way."
+    },
+    {
+      "Term": "break-glass",
+      "Also": [
+        "break-glass account"
+      ],
+      "StandsFor": "Break-glass account",
+      "What": "An emergency admin account kept aside for when normal access fails.",
+      "Why": "The last way in during an outage - know where it is before you need it."
+    },
+    {
+      "Term": "SQL",
+      "Also": [],
+      "StandsFor": "Structured Query Language (SQL Server)",
+      "What": "Here: Microsoft SQL Server, the database engine.",
+      "Why": "SCCM and Citrix keep their configuration in SQL databases."
+    },
+    {
+      "Term": "EDR",
+      "Also": [],
+      "StandsFor": "Endpoint Detection and Response",
+      "What": "Modern antivirus that watches behaviour and can isolate machines.",
+      "Why": "It can block or flag admin scripts; know who runs it."
+    },
+    {
+      "Term": "SIEM",
+      "Also": [],
+      "StandsFor": "Security Information and Event Management",
+      "What": "Collects and correlates logs for the security team.",
+      "Why": "Your admin actions show up there."
+    },
+    {
+      "Term": "CIS",
+      "Also": [],
+      "StandsFor": "Center for Internet Security (benchmarks)",
+      "What": "Published hardening checklists for Windows, VMware and more.",
+      "Why": "A common baseline auditors check against."
+    },
+    {
+      "Term": "NIST",
+      "Also": [],
+      "StandsFor": "National Institute of Standards and Technology",
+      "What": "US standards body; publishes security frameworks (e.g. SP 800-53).",
+      "Why": "May define which controls you must show evidence for."
+    },
+    {
+      "Term": "STIG",
+      "Also": [],
+      "StandsFor": "Security Technical Implementation Guide",
+      "What": "US DoD hardening rules for specific products.",
+      "Why": "Required on many government systems; changes default settings."
+    },
+    {
+      "Term": "PCI",
+      "Also": [
+        "PCI DSS"
+      ],
+      "StandsFor": "Payment Card Industry Data Security Standard",
+      "What": "Rules for systems that handle card payments.",
+      "Why": "Brings strict audit, logging and access requirements."
+    },
+    {
+      "Term": "HIPAA",
+      "Also": [],
+      "StandsFor": "Health Insurance Portability and Accountability Act",
+      "What": "US law protecting health information.",
+      "Why": "Brings audit and access-control requirements."
+    },
+    {
+      "Term": "CMMC",
+      "Also": [],
+      "StandsFor": "Cybersecurity Maturity Model Certification",
+      "What": "US DoD certification for contractors.",
+      "Why": "Defines required security practices and evidence."
+    },
+    {
+      "Term": "DR",
+      "Also": [],
+      "StandsFor": "Disaster Recovery",
+      "What": "How systems are brought back after a major failure.",
+      "Why": "You need to know the plan and your part in it."
+    },
+    {
+      "Term": "RSAT",
+      "Also": [],
+      "StandsFor": "Remote Server Administration Tools",
+      "What": "Windows add-on with the AD, DNS, GPO and DHCP consoles and PowerShell modules.",
+      "Why": "The AD discovery needs it on the computer you run it from."
+    },
+    {
+      "Term": "PowerCLI",
+      "Also": [],
+      "StandsFor": "VMware PowerCLI",
+      "What": "PowerShell modules for managing vCenter / ESXi.",
+      "Why": "The vSphere discovery needs it installed."
+    },
+    {
+      "Term": "WinRM",
+      "Also": [],
+      "StandsFor": "Windows Remote Management",
+      "What": "The service PowerShell remoting uses (TCP 5985/5986).",
+      "Why": "Remote commands fail when it is off or blocked."
+    },
+    {
+      "Term": "NTP",
+      "Also": [],
+      "StandsFor": "Network Time Protocol",
+      "What": "Keeps clocks in sync.",
+      "Why": "Kerberos fails when clocks differ by more than 5 minutes."
+    },
+    {
+      "Term": "TLS",
+      "Also": [
+        "SSL"
+      ],
+      "StandsFor": "Transport Layer Security",
+      "What": "The encryption behind https and secure connections.",
+      "Why": "Old versions are insecure; certificates expire."
+    },
+    {
+      "Term": "Patch Tuesday",
+      "Also": [],
+      "StandsFor": "Patch Tuesday",
+      "What": "The second Tuesday of each month, when Microsoft releases updates.",
+      "Why": "Starts the monthly patch cycle."
+    },
+    {
+      "Term": "Entra ID",
+      "Also": [
+        "Azure AD",
+        "Entra"
+      ],
+      "StandsFor": "Microsoft Entra ID (formerly Azure AD)",
+      "What": "Microsoft's cloud directory for Microsoft 365 and Azure.",
+      "Why": "Often synced from on-premises AD."
+    },
+    {
+      "Term": "Intune",
+      "Also": [],
+      "StandsFor": "Microsoft Intune",
+      "What": "Microsoft's cloud device management.",
+      "Why": "With co-management it can take over SCCM jobs."
+    },
+    {
+      "Term": "M365",
+      "Also": [
+        "Microsoft 365",
+        "O365"
+      ],
+      "StandsFor": "Microsoft 365",
+      "What": "Microsoft's cloud suite (Exchange Online, Teams, SharePoint ...).",
+      "Why": "User accounts there usually come from AD."
+    },
+    {
+      "Term": "DC",
+      "Also": [],
+      "StandsFor": "Domain Controller",
+      "What": "A server that holds a copy of AD and answers logons.",
+      "Why": "If DCs are unhealthy, logons, GPOs and DNS break."
+    },
+    {
+      "Term": "forest",
+      "Also": [],
+      "StandsFor": "AD forest",
+      "What": "The top level of AD: one or more domains sharing a schema and trust each other.",
+      "Why": "The real security boundary - admins of one domain can often reach the whole forest."
+    },
+    {
+      "Term": "trust",
+      "Also": [],
+      "StandsFor": "Trust",
+      "What": "A link that lets users of one domain or forest use resources in another.",
+      "Why": "Broken trusts stop cross-domain access; too-open trusts are a risk."
+    },
+    {
+      "Term": "FSMO",
+      "Also": [
+        "FSMO roles"
+      ],
+      "StandsFor": "Flexible Single Master Operations",
+      "What": "Five special jobs only one DC does (schema master, domain naming, PDC emulator, RID master, infrastructure master).",
+      "Why": "If the DC holding a role dies, some operations stop until the role is moved."
+    },
+    {
+      "Term": "PDC",
+      "Also": [
+        "PDC emulator",
+        "PDCEmulator"
+      ],
+      "StandsFor": "Primary Domain Controller emulator",
+      "What": "The FSMO role that is the time source and handles password changes urgently.",
+      "Why": "Its time settings decide the whole domain's time."
+    },
+    {
+      "Term": "RID",
+      "Also": [
+        "RID master",
+        "RIDMaster"
+      ],
+      "StandsFor": "Relative Identifier (master)",
+      "What": "The FSMO role that hands out ID pools for new objects.",
+      "Why": "Without it no new users or computers can be created once pools run out."
+    },
+    {
+      "Term": "GC",
+      "Also": [
+        "global catalog",
+        "GlobalCatalogs"
+      ],
+      "StandsFor": "Global Catalog",
+      "What": "A DC that also holds a partial copy of every domain in the forest.",
+      "Why": "Needed for logons and forest-wide searches."
+    },
+    {
+      "Term": "GPO",
+      "Also": [],
+      "StandsFor": "Group Policy Object",
+      "What": "A set of settings pushed to users and computers from AD.",
+      "Why": "Controls security settings, drive maps, software - a bad GPO hits everyone it applies to."
+    },
+    {
+      "Term": "OU",
+      "Also": [],
+      "StandsFor": "Organizational Unit",
+      "What": "A folder in AD that holds users, computers and groups.",
+      "Why": "GPOs and delegated permissions are applied per OU."
+    },
+    {
+      "Term": "SYSVOL",
+      "Also": [],
+      "StandsFor": "System Volume",
+      "What": "The shared folder on every DC that holds GPO files and logon scripts.",
+      "Why": "If it does not replicate, DCs hand out different policies."
+    },
+    {
+      "Term": "FRS",
+      "Also": [],
+      "StandsFor": "File Replication Service",
+      "What": "The old SYSVOL replication engine.",
+      "Why": "Deprecated - SYSVOL should be migrated to DFSR."
+    },
+    {
+      "Term": "DFSR",
+      "Also": [
+        "DFS-R",
+        "DFS"
+      ],
+      "StandsFor": "Distributed File System Replication",
+      "What": "The modern engine that copies SYSVOL (and file shares) between servers.",
+      "Why": "Replication failures mean DCs drift apart."
+    },
+    {
+      "Term": "dfsrmig",
+      "Also": [],
+      "StandsFor": "dfsrmig.exe",
+      "What": "The tool that migrates SYSVOL from FRS to DFSR and shows its state.",
+      "Why": "State 3 (Eliminated) = SYSVOL is on DFSR, as it should be."
+    },
+    {
+      "Term": "repadmin",
+      "Also": [],
+      "StandsFor": "repadmin.exe",
+      "What": "Command-line tool that shows AD replication status.",
+      "Why": "replsummary shows failing DC-to-DC replication at a glance."
+    },
+    {
+      "Term": "dcdiag",
+      "Also": [],
+      "StandsFor": "dcdiag.exe",
+      "What": "Command-line health check for domain controllers.",
+      "Why": "Errors here are early warnings of AD trouble."
+    },
+    {
+      "Term": "w32tm",
+      "Also": [],
+      "StandsFor": "Windows Time (w32tm.exe)",
+      "What": "Tool that shows and sets Windows time settings.",
+      "Why": "Time drift breaks Kerberos logons."
+    },
+    {
+      "Term": "netdom",
+      "Also": [],
+      "StandsFor": "netdom.exe",
+      "What": "Tool for domain and trust queries (e.g. who holds the FSMO roles).",
+      "Why": ""
+    },
+    {
+      "Term": "Kerberos",
+      "Also": [],
+      "StandsFor": "Kerberos",
+      "What": "The ticket-based logon protocol AD uses.",
+      "Why": "Sensitive to time and DNS; attackers target its tickets."
+    },
+    {
+      "Term": "NTLM",
+      "Also": [],
+      "StandsFor": "NT LAN Manager",
+      "What": "The older, weaker logon protocol.",
+      "Why": "Still used as a fallback; often restricted for security."
+    },
+    {
+      "Term": "krbtgt",
+      "Also": [],
+      "StandsFor": "Kerberos Ticket-Granting Ticket account",
+      "What": "The hidden account whose password signs every Kerberos ticket.",
+      "Why": "If its password is old, stolen copies can forge tickets (golden ticket). Reset it twice, yearly."
+    },
+    {
+      "Term": "SPN",
+      "Also": [
+        "ServicePrincipalName"
+      ],
+      "StandsFor": "Service Principal Name",
+      "What": "A name that ties a service (e.g. SQL) to the account it runs as.",
+      "Why": "User accounts with SPNs can be attacked offline (kerberoasting) - they need long passwords."
+    },
+    {
+      "Term": "AdminCount",
+      "Also": [
+        "AdminCount1"
+      ],
+      "StandsFor": "adminCount attribute",
+      "What": "Set to 1 on accounts that are (or were) in a privileged group.",
+      "Why": "Shows current and former admins; old ones should be cleaned up."
+    },
+    {
+      "Term": "gMSA",
+      "Also": [
+        "MSA"
+      ],
+      "StandsFor": "Group Managed Service Account",
+      "What": "A service account whose password AD changes automatically.",
+      "Why": "Safer than normal service accounts with passwords that never change."
+    },
+    {
+      "Term": "LAPS",
+      "Also": [
+        "Windows LAPS",
+        "Legacy LAPS"
+      ],
+      "StandsFor": "Local Administrator Password Solution",
+      "What": "Gives every computer its own random local admin password, stored in AD.",
+      "Why": "Without it, one stolen local password often works everywhere."
+    },
+    {
+      "Term": "FGPP",
+      "Also": [],
+      "StandsFor": "Fine-Grained Password Policy",
+      "What": "A password policy for specific groups, overriding the domain default.",
+      "Why": "Admins and service accounts often get stricter rules."
+    },
+    {
+      "Term": "Protected Users",
+      "Also": [],
+      "StandsFor": "Protected Users group",
+      "What": "A built-in group that hardens its members (no NTLM, no cached credentials).",
+      "Why": "Recommended for admin accounts."
+    },
+    {
+      "Term": "tiering",
+      "Also": [
+        "tier 0",
+        "tiering model"
+      ],
+      "StandsFor": "Admin tiering model",
+      "What": "Separates admin accounts by what they manage (tier 0 = AD itself).",
+      "Why": "Stops a compromised workstation admin from reaching the DCs."
+    },
+    {
+      "Term": "Recycle Bin",
+      "Also": [
+        "AD Recycle Bin"
+      ],
+      "StandsFor": "AD Recycle Bin",
+      "What": "Keeps deleted AD objects restorable with all attributes.",
+      "Why": "Turns an accidental delete into a quick restore."
+    },
+    {
+      "Term": "tombstone",
+      "Also": [
+        "tombstone lifetime",
+        "TombstoneLifetimeDays"
+      ],
+      "StandsFor": "Tombstone lifetime",
+      "What": "How long AD remembers deleted objects (often 180 days).",
+      "Why": "Backups older than this must not be restored."
+    },
+    {
+      "Term": "schema",
+      "Also": [],
+      "StandsFor": "AD schema",
+      "What": "The definition of every object type and attribute in the forest.",
+      "Why": "Products (Exchange, LAPS) extend it; changes are forest-wide and permanent."
+    },
+    {
+      "Term": "functional level",
+      "Also": [
+        "ForestMode",
+        "DomainMode",
+        "forest functional level"
+      ],
+      "StandsFor": "Functional level",
+      "What": "The oldest Windows version DCs may run, which decides available AD features.",
+      "Why": "Raising it unlocks features but is hard to undo."
+    },
+    {
+      "Term": "AD site",
+      "Also": [
+        "AD sites"
+      ],
+      "StandsFor": "AD site",
+      "What": "A group of subnets with good connectivity (usually a location).",
+      "Why": "Decides which DC a computer uses and how replication flows."
+    },
+    {
+      "Term": "subnet",
+      "Also": [],
+      "StandsFor": "Subnet",
+      "What": "An IP address range, linked to an AD site.",
+      "Why": "Missing subnets make clients use far-away DCs."
+    },
+    {
+      "Term": "site link",
+      "Also": [
+        "SiteLinks"
+      ],
+      "StandsFor": "Site link",
+      "What": "Connects AD sites and sets replication cost and frequency.",
+      "Why": ""
+    },
+    {
+      "Term": "Entra Connect",
+      "Also": [
+        "Azure AD Connect",
+        "AAD Connect",
+        "Cloud Sync",
+        "MSOL"
+      ],
+      "StandsFor": "Microsoft Entra Connect / Cloud Sync",
+      "What": "Syncs AD users and groups to Entra ID.",
+      "Why": "Changes in AD then flow to the cloud - deleting a user here deletes it there."
+    },
+    {
+      "Term": "stale",
+      "Also": [],
+      "StandsFor": "Stale account",
+      "What": "An enabled account that has not logged on for a long time.",
+      "Why": "Forgotten accounts are easy targets; clean them up."
+    },
+    {
+      "Term": "PwdNeverExpires",
+      "Also": [
+        "password never expires"
+      ],
+      "StandsFor": "Password never expires",
+      "What": "Accounts whose password does not have to change.",
+      "Why": "Usually service accounts; they need long passwords and owners."
+    },
+    {
+      "Term": "ADWS",
+      "Also": [],
+      "StandsFor": "Active Directory Web Services",
+      "What": "The service the AD PowerShell module talks to on DCs (TCP 9389).",
+      "Why": "If it is blocked, AD cmdlets fail."
+    },
+    {
+      "Term": "UPN",
+      "Also": [
+        "UPNSuffixes"
+      ],
+      "StandsFor": "User Principal Name",
+      "What": "A user's logon name in e-mail form (user@corp.com).",
+      "Why": "Must match the cloud domain for Microsoft 365 sync."
+    },
+    {
+      "Term": "NetBIOS",
+      "Also": [],
+      "StandsFor": "NetBIOS name",
+      "What": "The short, old-style domain name (CORP).",
+      "Why": "Used in DOMAIN\\user logons."
+    },
+    {
+      "Term": "SID",
+      "Also": [
+        "DomainSID"
+      ],
+      "StandsFor": "Security Identifier",
+      "What": "The unique ID of a user, group or domain.",
+      "Why": "Permissions are stored by SID, not by name."
+    },
+    {
+      "Term": "scavenging",
+      "Also": [
+        "DNS scavenging"
+      ],
+      "StandsFor": "DNS scavenging",
+      "What": "Automatic removal of old dynamic DNS records.",
+      "Why": "Off = stale records point at wrong machines; too aggressive = records vanish."
+    },
+    {
+      "Term": "forwarder",
+      "Also": [
+        "forwarders"
+      ],
+      "StandsFor": "DNS forwarder",
+      "What": "Where DNS sends queries it cannot answer itself.",
+      "Why": "Wrong forwarders break internet name lookups."
+    },
+    {
+      "Term": "AD-integrated",
+      "Also": [
+        "IsDsIntegrated"
+      ],
+      "StandsFor": "AD-integrated DNS zone",
+      "What": "A DNS zone stored in AD and replicated with it.",
+      "Why": "DNS health then depends on AD replication."
+    },
+    {
+      "Term": "SCCM",
+      "Also": [
+        "MECM",
+        "ConfigMgr",
+        "CM"
+      ],
+      "StandsFor": "System Center Configuration Manager (now Microsoft Endpoint / Configuration Manager)",
+      "What": "Microsoft's tool for deploying software, patches and operating systems to Windows machines.",
+      "Why": "Most patching and software installs go through it."
+    },
+    {
+      "Term": "site code",
+      "Also": [
+        "SiteCode"
+      ],
+      "StandsFor": "SCCM site code",
+      "What": "The three-character name of an SCCM site (e.g. P01).",
+      "Why": "Needed to connect the console and PowerShell to the site."
+    },
+    {
+      "Term": "site server",
+      "Also": [
+        "SiteServer"
+      ],
+      "StandsFor": "SCCM site server",
+      "What": "The main server of an SCCM site (and usually the SMS Provider).",
+      "Why": "The discovery connects to it."
+    },
+    {
+      "Term": "SMS Provider",
+      "Also": [],
+      "StandsFor": "SMS Provider",
+      "What": "The WMI layer the console and PowerShell use to talk to the site.",
+      "Why": "If it is down, the console cannot connect."
+    },
+    {
+      "Term": "CAS",
+      "Also": [],
+      "StandsFor": "Central Administration Site",
+      "What": "The top site in a large, multi-site SCCM hierarchy.",
+      "Why": "Most environments do not have one."
+    },
+    {
+      "Term": "hierarchy",
+      "Also": [],
+      "StandsFor": "SCCM hierarchy",
+      "What": "All SCCM sites that belong together.",
+      "Why": "One hierarchy can manage several domains."
+    },
+    {
+      "Term": "MP",
+      "Also": [
+        "management point"
+      ],
+      "StandsFor": "Management Point",
+      "What": "The SCCM role clients talk to for policy and to report back.",
+      "Why": "If it is down, clients stop getting new deployments."
+    },
+    {
+      "Term": "DP",
+      "Also": [
+        "distribution point",
+        "DPs"
+      ],
+      "StandsFor": "Distribution Point",
+      "What": "The SCCM role that stores install files for clients to download.",
+      "Why": "Content missing on a DP = installs fail."
+    },
+    {
+      "Term": "SUP",
+      "Also": [
+        "software update point"
+      ],
+      "StandsFor": "Software Update Point",
+      "What": "The SCCM role that syncs updates from Microsoft (WSUS).",
+      "Why": "No sync = no new patches."
+    },
+    {
+      "Term": "WSUS",
+      "Also": [],
+      "StandsFor": "Windows Server Update Services",
+      "What": "Microsoft's update server, used by the SUP.",
+      "Why": "Its database needs regular cleanup."
+    },
+    {
+      "Term": "ADR",
+      "Also": [
+        "ADRs",
+        "automatic deployment rule"
+      ],
+      "StandsFor": "Automatic Deployment Rule",
+      "What": "A rule that builds and deploys the monthly update group by itself.",
+      "Why": "If an ADR fails, a month of patches can be missed."
+    },
+    {
+      "Term": "SUG",
+      "Also": [
+        "software update group"
+      ],
+      "StandsFor": "Software Update Group",
+      "What": "A set of updates deployed together.",
+      "Why": "What clients actually install each month."
+    },
+    {
+      "Term": "collection",
+      "Also": [
+        "collections"
+      ],
+      "StandsFor": "Collection",
+      "What": "A group of devices or users that deployments target.",
+      "Why": "Wrong membership = software goes to the wrong machines."
+    },
+    {
+      "Term": "maintenance window",
+      "Also": [
+        "maintenance windows"
+      ],
+      "StandsFor": "Maintenance window",
+      "What": "A time slot when SCCM may install and reboot.",
+      "Why": "Without one, patches install whenever they are due."
+    },
+    {
+      "Term": "boundary",
+      "Also": [
+        "boundaries"
+      ],
+      "StandsFor": "Boundary",
+      "What": "A network range (IP, AD site) SCCM uses to place clients.",
+      "Why": "Clients outside boundaries get no content."
+    },
+    {
+      "Term": "boundary group",
+      "Also": [
+        "boundary groups"
+      ],
+      "StandsFor": "Boundary group",
+      "What": "Links boundaries to the site systems clients should use.",
+      "Why": "Decides which DP and MP a client talks to."
+    },
+    {
+      "Term": "NAA",
+      "Also": [
+        "network access account"
+      ],
+      "StandsFor": "Network Access Account",
+      "What": "An account clients use to read content when they are not in the domain.",
+      "Why": "Often over-privileged; should be avoided with enhanced HTTP."
+    },
+    {
+      "Term": "client push",
+      "Also": [
+        "ClientPush"
+      ],
+      "StandsFor": "Client push installation",
+      "What": "SCCM installs its client on machines remotely.",
+      "Why": "The push account is admin everywhere - a sensitive account."
+    },
+    {
+      "Term": "RBAC",
+      "Also": [],
+      "StandsFor": "Role-Based Access Control",
+      "What": "Permissions by role and scope (who can do what, where).",
+      "Why": "Decides what you can see and change in the console."
+    },
+    {
+      "Term": "OSD",
+      "Also": [
+        "task sequence",
+        "task sequences",
+        "TaskSequences"
+      ],
+      "StandsFor": "Operating System Deployment / task sequence",
+      "What": "Automated steps that install Windows and apps on a machine.",
+      "Why": "Builds new machines and images."
+    },
+    {
+      "Term": "boot image",
+      "Also": [
+        "boot images",
+        "BootImages"
+      ],
+      "StandsFor": "Boot image",
+      "What": "A small Windows PE image machines start from for OSD.",
+      "Why": "Must match the Windows ADK version."
+    },
+    {
+      "Term": "PXE",
+      "Also": [
+        "IsPXE"
+      ],
+      "StandsFor": "Preboot Execution Environment",
+      "What": "Starting a machine over the network to install Windows.",
+      "Why": "Needs DP and network (DHCP) settings to line up."
+    },
+    {
+      "Term": "CMG",
+      "Also": [
+        "cloud management gateway"
+      ],
+      "StandsFor": "Cloud Management Gateway",
+      "What": "An Azure service that lets SCCM manage clients over the internet.",
+      "Why": "Costs money and needs certificates; must be kept healthy."
+    },
+    {
+      "Term": "co-management",
+      "Also": [
+        "CoManagement"
+      ],
+      "StandsFor": "Co-management",
+      "What": "SCCM and Intune managing the same Windows devices together.",
+      "Why": "Some jobs (patching, apps) may be controlled by Intune instead."
+    },
+    {
+      "Term": "tenant attach",
+      "Also": [],
+      "StandsFor": "Tenant attach",
+      "What": "Shows SCCM devices in the Intune admin center.",
+      "Why": ""
+    },
+    {
+      "Term": "content source",
+      "Also": [
+        "PkgSourcePath",
+        "content source share"
+      ],
+      "StandsFor": "Content source",
+      "What": "The share where install files are kept before SCCM copies them to DPs.",
+      "Why": "Every new app or package starts there."
+    },
+    {
+      "Term": "status message",
+      "Also": [
+        "status messages",
+        "StatusMessages"
+      ],
+      "StandsFor": "Status message",
+      "What": "Events SCCM components write about their work.",
+      "Why": "Errors here are where SCCM troubleshooting starts."
+    },
+    {
+      "Term": "smsexec",
+      "Also": [],
+      "StandsFor": "SMS Executive",
+      "What": "The main SCCM service on the site server.",
+      "Why": "If it stops, the site stops working."
+    },
+    {
+      "Term": "ADK",
+      "Also": [
+        "Windows ADK"
+      ],
+      "StandsFor": "Windows Assessment and Deployment Kit",
+      "What": "Microsoft tools that OSD and boot images need.",
+      "Why": "Must be updated with Windows / SCCM versions."
+    },
+    {
+      "Term": "CVAD",
+      "Also": [
+        "Virtual Apps and Desktops",
+        "XenApp",
+        "XenDesktop"
+      ],
+      "StandsFor": "Citrix Virtual Apps and Desktops",
+      "What": "Citrix's product for delivering Windows apps and desktops from the data center.",
+      "Why": "Users run their apps on servers instead of their own PCs."
+    },
+    {
+      "Term": "DaaS",
+      "Also": [
+        "Citrix Cloud"
+      ],
+      "StandsFor": "Desktop as a Service (Citrix Cloud)",
+      "What": "Citrix-hosted management of the same product.",
+      "Why": "Management then happens in the cloud console."
+    },
+    {
+      "Term": "DDC",
+      "Also": [
+        "Delivery Controller",
+        "Delivery Controllers"
+      ],
+      "StandsFor": "Delivery Controller",
+      "What": "The Citrix server that brokers user connections to machines.",
+      "Why": "If all are down, nobody can connect."
+    },
+    {
+      "Term": "VDA",
+      "Also": [
+        "VDAs",
+        "AgentVersion"
+      ],
+      "StandsFor": "Virtual Delivery Agent",
+      "What": "The Citrix agent on every machine users connect to.",
+      "Why": "Unregistered VDAs = machines users cannot reach."
+    },
+    {
+      "Term": "StoreFront",
+      "Also": [],
+      "StandsFor": "Citrix StoreFront",
+      "What": "The web store where users see and launch their apps.",
+      "Why": "If it is down, users see no apps."
+    },
+    {
+      "Term": "NetScaler",
+      "Also": [
+        "Citrix ADC",
+        "Citrix Gateway"
+      ],
+      "StandsFor": "NetScaler (Citrix ADC / Gateway)",
+      "What": "The appliance that gives remote, secure access to Citrix from outside.",
+      "Why": "Internet-facing: it must be patched quickly (known exploited flaws)."
+    },
+    {
+      "Term": "MCS",
+      "Also": [],
+      "StandsFor": "Machine Creation Services",
+      "What": "Citrix creates and resets virtual machines from a master image.",
+      "Why": "Image updates roll out through it."
+    },
+    {
+      "Term": "PVS",
+      "Also": [],
+      "StandsFor": "Provisioning Services",
+      "What": "Citrix streams the master image to machines over the network.",
+      "Why": "Needs its own servers and storage."
+    },
+    {
+      "Term": "machine catalog",
+      "Also": [
+        "machine catalogs",
+        "MachineCatalogs"
+      ],
+      "StandsFor": "Machine catalog",
+      "What": "A set of machines built the same way.",
+      "Why": "Image updates are done per catalog."
+    },
+    {
+      "Term": "delivery group",
+      "Also": [
+        "delivery groups",
+        "DeliveryGroups",
+        "DesktopGroupName"
+      ],
+      "StandsFor": "Delivery group",
+      "What": "Assigns machines from catalogs to users, with apps and desktops.",
+      "Why": "Decides who gets what."
+    },
+    {
+      "Term": "master image",
+      "Also": [
+        "master images",
+        "golden image"
+      ],
+      "StandsFor": "Master image",
+      "What": "The template VM that catalog machines are created from.",
+      "Why": "Patching Citrix mostly means updating it."
+    },
+    {
+      "Term": "LHC",
+      "Also": [
+        "Local Host Cache",
+        "LocalHostCacheEnabled"
+      ],
+      "StandsFor": "Local Host Cache",
+      "What": "Lets controllers keep brokering when the site database is down.",
+      "Why": "Keeps users working through a SQL outage."
+    },
+    {
+      "Term": "FSLogix",
+      "Also": [],
+      "StandsFor": "FSLogix",
+      "What": "Microsoft profile containers: each user's profile in a VHDX file.",
+      "Why": "Profile problems are the most common Citrix complaint."
+    },
+    {
+      "Term": "WEM",
+      "Also": [],
+      "StandsFor": "Workspace Environment Management",
+      "What": "Citrix tool for user settings and resource optimisation.",
+      "Why": ""
+    },
+    {
+      "Term": "UPM",
+      "Also": [
+        "Citrix Profile Management"
+      ],
+      "StandsFor": "Citrix Profile Management",
+      "What": "Citrix's own roaming-profile solution.",
+      "Why": ""
+    },
+    {
+      "Term": "Citrix zone",
+      "Also": [
+        "Citrix zones"
+      ],
+      "StandsFor": "Citrix zone",
+      "What": "A location in a Citrix site with its own controllers.",
+      "Why": ""
+    },
+    {
+      "Term": "hosting connection",
+      "Also": [
+        "HostingConnections",
+        "hypervisor connection"
+      ],
+      "StandsFor": "Hosting connection",
+      "What": "Citrix's link to the hypervisor (vCenter) to power and create VMs.",
+      "Why": "Broken = no new machines, no power management."
+    },
+    {
+      "Term": "license server",
+      "Also": [
+        "LicenseServerName"
+      ],
+      "StandsFor": "Citrix License Server",
+      "What": "Hands out Citrix licenses.",
+      "Why": "After the grace period, no license server = no connections."
+    },
+    {
+      "Term": "HDX",
+      "Also": [
+        "ICA"
+      ],
+      "StandsFor": "HDX / ICA protocol",
+      "What": "The Citrix display protocol between user and machine (port 1494/2598).",
+      "Why": ""
+    },
+    {
+      "Term": "vSphere",
+      "Also": [],
+      "StandsFor": "VMware vSphere",
+      "What": "VMware's virtualization platform: ESXi hosts managed by vCenter.",
+      "Why": "Most servers (including Citrix VMs) usually run on it."
+    },
+    {
+      "Term": "vCenter",
+      "Also": [
+        "vCenter Server",
+        "VCSA"
+      ],
+      "StandsFor": "VMware vCenter Server (Appliance)",
+      "What": "The central management server for ESXi hosts and VMs.",
+      "Why": "Down = no central management, no DRS, no Citrix power actions."
+    },
+    {
+      "Term": "ESXi",
+      "Also": [],
+      "StandsFor": "VMware ESXi",
+      "What": "The hypervisor installed on each physical host.",
+      "Why": "Its version and patches must match vCenter and hardware support."
+    },
+    {
+      "Term": "VM",
+      "Also": [
+        "VMs",
+        "virtual machine"
+      ],
+      "StandsFor": "Virtual Machine",
+      "What": "A computer running as software on a host.",
+      "Why": ""
+    },
+    {
+      "Term": "cluster",
+      "Also": [
+        "clusters"
+      ],
+      "StandsFor": "Cluster",
+      "What": "A group of hosts that share resources and protect each other.",
+      "Why": "HA and DRS work per cluster."
+    },
+    {
+      "Term": "HA",
+      "Also": [
+        "HAEnabled"
+      ],
+      "StandsFor": "High Availability (vSphere HA)",
+      "What": "Restarts VMs on other hosts if a host fails.",
+      "Why": "Off = a host failure leaves its VMs down."
+    },
+    {
+      "Term": "DRS",
+      "Also": [
+        "DrsEnabled"
+      ],
+      "StandsFor": "Distributed Resource Scheduler",
+      "What": "Balances VMs across hosts automatically (using vMotion).",
+      "Why": "Keeps hosts from overloading."
+    },
+    {
+      "Term": "vMotion",
+      "Also": [],
+      "StandsFor": "vMotion",
+      "What": "Moves a running VM to another host with no downtime.",
+      "Why": "Needed for host maintenance without outages."
+    },
+    {
+      "Term": "EVC",
+      "Also": [
+        "EVCMode"
+      ],
+      "StandsFor": "Enhanced vMotion Compatibility",
+      "What": "Makes hosts with different CPU generations look the same.",
+      "Why": "Lets vMotion work between old and new hosts."
+    },
+    {
+      "Term": "vSAN",
+      "Also": [
+        "VsanEnabled"
+      ],
+      "StandsFor": "VMware vSAN",
+      "What": "Storage built from the hosts' own disks.",
+      "Why": "Then storage health is host health."
+    },
+    {
+      "Term": "datastore",
+      "Also": [
+        "datastores"
+      ],
+      "StandsFor": "Datastore",
+      "What": "Storage space where VM files live.",
+      "Why": "A full datastore stops VMs."
+    },
+    {
+      "Term": "snapshot",
+      "Also": [
+        "snapshots"
+      ],
+      "StandsFor": "VM snapshot",
+      "What": "A saved point in time of a VM.",
+      "Why": "Not a backup; old snapshots grow and slow VMs down."
+    },
+    {
+      "Term": "consolidation",
+      "Also": [
+        "ConsolidationNeeded"
+      ],
+      "StandsFor": "Snapshot consolidation",
+      "What": "Merging leftover snapshot files back into the disk.",
+      "Why": "VMs that need it waste space and perform badly."
+    },
+    {
+      "Term": "VMkernel",
+      "Also": [
+        "vmk"
+      ],
+      "StandsFor": "VMkernel adapter",
+      "What": "A host network interface for management, vMotion or storage traffic.",
+      "Why": ""
+    },
+    {
+      "Term": "vSwitch",
+      "Also": [
+        "vSwitch_Standard",
+        "VDS",
+        "vDS",
+        "distributed switch"
+      ],
+      "StandsFor": "Virtual switch",
+      "What": "Connects VMs to the network (standard = per host, distributed = across hosts).",
+      "Why": ""
+    },
+    {
+      "Term": "port group",
+      "Also": [
+        "PortGroups"
+      ],
+      "StandsFor": "Port group",
+      "What": "A VM network on a virtual switch, usually one VLAN.",
+      "Why": ""
+    },
+    {
+      "Term": "VLAN",
+      "Also": [
+        "VLanId"
+      ],
+      "StandsFor": "Virtual LAN",
+      "What": "A separate network segment on shared switches.",
+      "Why": "Wrong VLAN = VM on the wrong network."
+    },
+    {
+      "Term": "HBA",
+      "Also": [
+        "HBAs"
+      ],
+      "StandsFor": "Host Bus Adapter",
+      "What": "The card that connects a host to SAN storage.",
+      "Why": ""
+    },
+    {
+      "Term": "SAN",
+      "Also": [],
+      "StandsFor": "Storage Area Network",
+      "What": "Shared storage arrays the hosts use.",
+      "Why": "Storage problems show up as slow or hung VMs."
+    },
+    {
+      "Term": "iSCSI",
+      "Also": [
+        "IScsi"
+      ],
+      "StandsFor": "Internet SCSI",
+      "What": "Storage over the normal IP network.",
+      "Why": ""
+    },
+    {
+      "Term": "VMware Tools",
+      "Also": [
+        "ToolsStatus"
+      ],
+      "StandsFor": "VMware Tools",
+      "What": "The guest agent inside each VM.",
+      "Why": "Out of date = poorer performance and clean shutdown may fail."
+    },
+    {
+      "Term": "VAMI",
+      "Also": [],
+      "StandsFor": "vCenter Appliance Management Interface",
+      "What": "The vCenter appliance's own admin page (https://vcenter:5480).",
+      "Why": "Backups, updates and health of vCenter itself."
+    },
+    {
+      "Term": "content library",
+      "Also": [
+        "ContentLibraries"
+      ],
+      "StandsFor": "Content library",
+      "What": "A vCenter store for templates and ISO files.",
+      "Why": ""
+    },
+    {
+      "Term": "VM template",
+      "Also": [
+        "VM templates"
+      ],
+      "StandsFor": "VM template",
+      "What": "A master VM used to create new VMs.",
+      "Why": ""
+    },
+    {
+      "Term": "iDRAC",
+      "Also": [
+        "iLO",
+        "out-of-band"
+      ],
+      "StandsFor": "Integrated Dell Remote Access Controller / HPE Integrated Lights-Out",
+      "What": "A separate management card in the server for remote power and console.",
+      "Why": "The way in when the host itself is hung."
+    },
+    {
+      "Term": "Broadcom",
+      "Also": [],
+      "StandsFor": "Broadcom",
+      "What": "The company that now owns VMware.",
+      "Why": "Licensing moved to subscriptions; know the renewal date."
+    },
+    {
+      "Term": "SSH",
+      "Also": [
+        "TSM-SSH"
+      ],
+      "StandsFor": "Secure Shell",
+      "What": "Remote command-line access to a host.",
+      "Why": "Should be off unless needed."
+    }
+  ]
+}

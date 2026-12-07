@@ -23,46 +23,133 @@ function Split-OpsList {
 }
 
 function Get-OpsSettingInt {
-    # A whole-number setting of the active environment ($Default when blank or not a number).
+    # A whole-number value ($Default when blank or not a number).
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Key, [int]$Default = 0)
+    param([AllowEmptyString()] [string]$Value, [int]$Default = 0)
     $n = 0
-    if ([int]::TryParse(([string](Get-AppSetting -App $App -Key $Key)).Trim(), [ref]$n) -and $n -gt 0) { return $n }
+    if ([int]::TryParse(([string]$Value).Trim(), [ref]$n) -and $n -gt 0) { return $n }
     return $Default
 }
 
 function Get-OpsDiscoveryParams {
-    # The script parameters for the active environment. -OutPath and -NoTranscript
-    # are added by the caller. Missing = what must be filled in first.
+    # The script parameters for the active domain (Training\Settings\<domain>.json).
+    # -OutPath and -NoTranscript are added by the runner. Missing = what must be filled in first.
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Platform)
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Platform, [hashtable]$Settings = $null)
+    if (-not $Settings) { $Settings = Get-OpsDomainSettings -App $App }
     $p = [ordered]@{}
     $missing = New-Object System.Collections.Generic.List[string]
     switch ($Platform) {
         'AD' {
-            $d = Split-OpsList (Get-AppSetting -App $App -Key 'OpsAdDomains')
+            $d = Split-OpsList $Settings['OpsAdDomains']
             if (-not $d.Count) { $d = Split-OpsList (Get-AppSetting -App $App -Key 'Domain') }
             if ($d.Count) { $p['Domains'] = [string[]]$d }   # none: the script uses the current domain
-            $p['StaleDays'] = Get-OpsSettingInt -App $App -Key 'OpsStaleDays' -Default 90
+            $p['StaleDays'] = Get-OpsSettingInt $Settings['OpsStaleDays'] 90
         }
         'SCCM' {
-            $code = ([string](Get-AppSetting -App $App -Key 'OpsCmSiteCode')).Trim()
-            $srv = ([string](Get-AppSetting -App $App -Key 'OpsCmSiteServer')).Trim()
-            if ($code) { $p['SiteCode'] = $code } else { $missing.Add('SCCM site code') }
-            if ($srv) { $p['SiteServer'] = $srv } else { $missing.Add('SCCM site server') }
+            $code = ([string]$Settings['OpsCmSiteCode']).Trim().ToUpper()
+            $srv = ([string]$Settings['OpsCmSiteServer']).Trim()
+            if ($code) { $p['SiteCode'] = $code } else { $missing.Add('the site code (e.g. P01)') }
+            if ($srv) { $p['SiteServer'] = $srv } else { $missing.Add('the site server name') }
         }
         'Citrix' {
-            $a = ([string](Get-AppSetting -App $App -Key 'OpsCtxAdminAddress')).Trim()
+            $a = ([string]$Settings['OpsCtxAdminAddress']).Trim()
             if ($a) { $p['AdminAddress'] = $a }   # none: this computer (a Delivery Controller)
-            if ([string](Get-AppSetting -App $App -Key 'OpsCtxStoreFrontOnly') -eq 'True') { $p['StoreFrontOnly'] = $true }
+            if ([string]$Settings['OpsCtxStoreFrontOnly'] -eq 'True') { $p['StoreFrontOnly'] = $true }
         }
         'vCenter' {
-            $v = Split-OpsList (Get-AppSetting -App $App -Key 'OpsVcServers')
-            if ($v.Count) { $p['vCenter'] = [string[]]$v } else { $missing.Add('vCenter server(s)') }
-            $p['SnapshotAgeDays'] = Get-OpsSettingInt -App $App -Key 'OpsVcSnapshotDays' -Default 3
+            $v = Split-OpsList $Settings['OpsVcServers']
+            if ($v.Count) { $p['vCenter'] = [string[]]$v } else { $missing.Add('the vCenter server name(s)') }
+            $p['SnapshotAgeDays'] = Get-OpsSettingInt $Settings['OpsVcSnapshotDays'] 3
         }
     }
     return [pscustomobject]@{ Params = $p; Missing = $missing.ToArray() }
+}
+
+function Test-OpsDiscoveryReady {
+    # Can the script run on THIS computer? Problems = plain-language reasons it cannot.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Platform, [hashtable]$Settings = $null)
+    if (-not $Settings) { $Settings = Get-OpsDomainSettings -App $App }
+    $problems = New-Object System.Collections.Generic.List[string]
+    $notes = New-Object System.Collections.Generic.List[string]
+    foreach ($m in @((Get-OpsDiscoveryParams -App $App -Platform $Platform -Settings $Settings).Missing)) { $problems.Add("Fill in $m (above).") }
+    switch ($Platform) {
+        'AD' {
+            if (-not (Get-Module -ListAvailable -Name ActiveDirectory)) { $problems.Add('The Active Directory PowerShell module (RSAT) is not installed on this computer.') }
+            if (-not (Get-Module -ListAvailable -Name GroupPolicy)) { $notes.Add('No GroupPolicy module here: the GPO sections will be skipped.') }
+            if (-not (Get-Module -ListAvailable -Name DnsServer)) { $notes.Add('No DnsServer module here: the DNS sections will be skipped.') }
+            if (-not (Get-Command repadmin -ErrorAction SilentlyContinue)) { $notes.Add('repadmin / dcdiag are not here (they come with RSAT AD DS tools): those text checks will be empty.') }
+        }
+        'SCCM' {
+            if (-not $env:SMS_ADMIN_UI_PATH) { $problems.Add('The SCCM console is not installed on this computer. Install it, or use "Save script as .ps1" and run it where the console is.') }
+        }
+        'Citrix' {
+            $sf = Test-Path 'C:\Program Files\Citrix\Receiver StoreFront\PowerShellSDK\Modules\Citrix.StoreFront'
+            $sdk = [bool](Get-Module -ListAvailable -Name 'Citrix*') -or [bool](Get-PSSnapin -Registered -Name 'Citrix*' -ErrorAction SilentlyContinue)
+            if ([string]$Settings['OpsCtxStoreFrontOnly'] -eq 'True') { if (-not $sf) { $problems.Add('StoreFront only is ticked, but this computer is not a StoreFront server.') } }
+            elseif (-not $sdk) { $problems.Add('The Citrix PowerShell SDK is not on this computer (it comes with Citrix Studio, or run it on a Delivery Controller - "Save script as .ps1").') }
+        }
+        'vCenter' {
+            if (-not (Get-Module -ListAvailable -Name 'VMware.VimAutomation.Core')) { $problems.Add('VMware PowerCLI is not installed on this computer (Install-Module VMware.PowerCLI from an approved source), or run the saved script where it is.') }
+        }
+    }
+    return [pscustomobject]@{ Ready = ($problems.Count -eq 0); Problems = $problems.ToArray(); Notes = $notes.ToArray() }
+}
+
+function Get-OpsDetectCode {
+    # Read-only code that looks for this platform's settings on this computer / in AD.
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] [string]$Platform)
+    switch ($Platform) {
+        'SCCM' { return @'
+# Look for the SCCM site (read-only): the console's last connection, the client on this PC, AD
+$found = @()
+try {
+    foreach ($k in @(Get-ChildItem 'HKCU:\Software\Microsoft\ConfigMgr10\AdminUI\MRU' -ErrorAction Stop)) {
+        $v = Get-ItemProperty -LiteralPath $k.PSPath
+        $srv = @($v.ServerName, $v.Server, $v.MachineName) | Where-Object { $_ } | Select-Object -First 1
+        if ($srv -or $v.SiteCode) { $found += [pscustomobject]@{ From = 'SCCM console (last connection)'; SiteCode = [string]$v.SiteCode; Server = [string]$srv } }
+    }
+} catch { }
+try {
+    foreach ($a in @(Get-CimInstance -Namespace root\ccm -ClassName SMS_Authority -ErrorAction Stop)) {
+        $found += [pscustomobject]@{ From = 'SCCM client on this PC (management point)'; SiteCode = ([string]$a.Name -replace '^SMS:', ''); Server = [string]$a.CurrentManagementPoint }
+    }
+} catch { }
+try {
+    Import-Module ActiveDirectory -ErrorAction Stop
+    $dn = (Get-ADDomain).DistinguishedName
+    foreach ($o in @(Get-ADObject -SearchBase "CN=System Management,CN=System,$dn" -LDAPFilter '(objectClass=mSSMSManagementPoint)' -Properties mSSMSSiteCode, dNSHostName -ErrorAction Stop)) {
+        $found += [pscustomobject]@{ From = 'AD (published management point)'; SiteCode = [string]$o.mSSMSSiteCode; Server = [string]$o.dNSHostName }
+    }
+} catch { }
+$found
+'@ }
+        'Citrix' { return @'
+# Look for a Citrix Delivery Controller (read-only): this computer, or the VDA settings on it
+$found = @()
+if (Get-Service -Name BrokerService -ErrorAction SilentlyContinue) { $found += [pscustomobject]@{ From = 'This computer is a Delivery Controller'; Server = $env:COMPUTERNAME } }
+foreach ($p in 'HKLM:\SOFTWARE\Citrix\VirtualDesktopAgent', 'HKLM:\SOFTWARE\Policies\Citrix\VirtualDesktopAgent') {
+    $l = (Get-ItemProperty -Path $p -Name ListOfDDCs -ErrorAction SilentlyContinue).ListOfDDCs
+    foreach ($s in @([string]$l -split '[\s,;]+' | Where-Object { $_ })) { $found += [pscustomobject]@{ From = 'VDA settings on this computer'; Server = $s } }
+}
+$found
+'@ }
+        default { return '' }
+    }
+}
+
+function Get-OpsLatestRun {
+    # The newest run folder of a platform for a domain (or $null): @{ Env; Platform; Name; Path; Info; Previous }
+    [CmdletBinding()]
+    param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Platform, [string]$EnvKey = '')
+    if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
+    $runs = @(Get-OpsRunFolders -App $App -EnvKey $EnvKey -Platform $Platform)
+    if (-not $runs.Count) { return $null }
+    $r = $runs[0]
+    $info = $null; try { $info = Read-OpsJson -Path (Join-Path $r.Path 'run.json') } catch { }
+    return [pscustomobject]@{ Env = $r.Env; Platform = $r.Platform; Name = $r.Name; Path = $r.Path; Info = $info; Previous = $(if ($runs.Count -gt 1) { $runs[1] } else { $null }); Count = $runs.Count }
 }
 
 function Format-OpsCallText {
