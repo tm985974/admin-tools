@@ -245,7 +245,8 @@ foreach ($v in @($global:OpsViews)) {
     try { if ($v.Reload) { & $v.Reload } } catch { Check "reload view $i" $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
 }
 foreach ($v in @($global:OpsViews | Where-Object { $_.Grid -and $_.Grid.Rows.Count })) {
-    try { $v.Grid.ClearSelection(); $v.Grid.Rows[[Math]::Min(3, $v.Grid.Rows.Count - 1)].Selected = $true } catch { Check 'select a row' $false $_.Exception.Message }
+    try { $v.Grid.ClearSelection(); $v.Grid.Rows[[Math]::Min(3, $v.Grid.Rows.Count - 1)].Selected = $true }
+    catch { $er = $_.Exception.InnerException.ErrorRecord; Check 'select a row' $false "$($_.Exception.Message) | $(if ($er) { $er.InvocationInfo.PositionMessage + ' | ' + $er.ScriptStackTrace })" }
 }
 $adTasks = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('BtnToday') })[0]
 Check 'AD tasks listed (40)' ($adTasks -and $adTasks.Grid.Rows.Count -eq 40) "$(if ($adTasks) { $adTasks.Grid.Rows.Count })"

@@ -59,7 +59,10 @@ function New-OpsQuestionsView {
         catch { $st.App.Log('ERROR', 'Questions', "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
     }.GetNewClosure()
     $cbShow.Add_SelectedIndexChanged({ & $st.Filter.Apply }.GetNewClosure())
-    $grid.Add_SelectionChanged({ Show-OpsQuestionDetail -State $st }.GetNewClosure())
+    $grid.Add_SelectionChanged({
+        try { Show-OpsQuestionDetail -State $st }
+        catch { $st.App.Log('ERROR', 'Questions', "detail: $($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
+    }.GetNewClosure())
     $btnSave.Add_Click({ Save-OpsQuestionAnswer -State $st }.GetNewClosure())
     $btnUse.Add_Click({ Use-OpsDiscoveredAnswer -State $st }.GetNewClosure())
     $btnFill.Add_Click({

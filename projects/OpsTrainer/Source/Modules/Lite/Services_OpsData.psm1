@@ -444,7 +444,7 @@ function New-OpsTextBox {
     param([switch]$Multi, [switch]$ReadOnly, $App)
     $t = New-Object System.Windows.Forms.TextBox
     if ($Multi) { $t.Multiline = $true; $t.ScrollBars = 'Vertical'; $t.WordWrap = $true; $t.AcceptsReturn = $true }
-    if ($ReadOnly) { $t.ReadOnly = $true; if ($App) { $t.BackColor = $App.Theme.Panel } }
+    if ($ReadOnly) { $t.ReadOnly = $true; $t.BackColor = (Get-OpsStyle).Card }
     return $t
 }
 

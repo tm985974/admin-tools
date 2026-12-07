@@ -71,7 +71,10 @@ function New-OpsTasksView {
         catch { $st.App.Log('ERROR', 'Tasks', "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
     }.GetNewClosure()
     foreach ($cb in @($cbFreq, $cbStatus)) { $cb.Add_SelectedIndexChanged({ & $st.Filter.Apply }.GetNewClosure()) }
-    $grid.Add_SelectionChanged({ Show-OpsTaskDetail -State $st }.GetNewClosure())
+    $grid.Add_SelectionChanged({
+        try { Show-OpsTaskDetail -State $st }
+        catch { $st.App.Log('ERROR', 'Tasks', "detail: $($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
+    }.GetNewClosure())
     $btnSave.Add_Click({ Save-OpsTaskProgress -State $st }.GetNewClosure())
     $btnToday.Add_Click({
         if (-not $st.Current) { return }
