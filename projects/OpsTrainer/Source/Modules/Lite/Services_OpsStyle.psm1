@@ -160,7 +160,13 @@ function ConvertTo-OpsRtfText {
     $t = [regex]::Replace($t, "`r?`n", '\line ')
     $t = $t.Replace("`t", '\tab ')
     if ($t -match '[^\x00-\x7F]') {
-        $t = [regex]::Replace($t, '[^\x00-\x7F]', { param($m) $c = [int][char]$m.Value; if ($c -gt 32767) { $c -= 65536 }; '\u' + $c + '?' })
+        $sb = New-Object System.Text.StringBuilder ($t.Length + 16)
+        foreach ($ch in $t.ToCharArray()) {
+            $c = [int]$ch
+            if ($c -lt 128) { [void]$sb.Append($ch) }
+            else { if ($c -gt 32767) { $c -= 65536 }; [void]$sb.Append('\u').Append($c).Append('?') }
+        }
+        $t = $sb.ToString()
     }
     return $t
 }

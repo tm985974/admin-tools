@@ -52,7 +52,12 @@ function New-OpsQuestionsView {
     $st.Grid = $grid; $st.Reader = $reader; $st.Show = $cbShow; $st.Count = $count; $st.Pick = $pick; $st.TextBox = $text; $st.Hint = $hint
     $st.BtnSave = $btnSave; $st.BtnUse = $btnUse
 
-    $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter { param($Regex, $Text) $st.Regex = $Regex; Update-OpsQuestionsGrid -State $st }.GetNewClosure()
+    $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter {
+        param($Regex, $Text)
+        $st.Regex = $Regex
+        try { Update-OpsQuestionsGrid -State $st }
+        catch { $st.App.Log('ERROR', 'Questions', "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
+    }.GetNewClosure()
     $cbShow.Add_SelectedIndexChanged({ & $st.Filter.Apply }.GetNewClosure())
     $grid.Add_SelectionChanged({ Show-OpsQuestionDetail -State $st }.GetNewClosure())
     $btnSave.Add_Click({ Save-OpsQuestionAnswer -State $st }.GetNewClosure())

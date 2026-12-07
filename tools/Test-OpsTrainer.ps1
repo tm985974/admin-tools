@@ -21,6 +21,7 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 $script:fail = 0
+$global:OpsTestErrors = New-Object System.Collections.ArrayList
 function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     if ($Ok) { Write-Host "  ok    $Name" }
     else { $script:fail++; Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red; if ($env:GITHUB_ACTIONS) { Write-Host "::error::$Name $Detail" } }
@@ -38,7 +39,7 @@ function New-TestApp([string]$Root, [hashtable]$Settings) {
     Copy-Item (Join-Path $src 'Config\*.json') $cfg
     $a = [pscustomobject]@{ LocalAppData = $Root; DataRoot = $Root; Version = '1.0.0'; Tier = 'User'; CanEditDefaults = $false; PortableData = $true; ActiveName = 'Default'; Settings = $Settings }
     $a | Add-Member -MemberType ScriptMethod -Name GetSetting -Value { param($k) if ($this.Settings.ContainsKey($k)) { [string]$this.Settings[$k] } else { '' } }
-    $a | Add-Member -MemberType ScriptMethod -Name Log -Value { param($l, $s, $t) Write-Host "        [$l] $s $t" }
+    $a | Add-Member -MemberType ScriptMethod -Name Log -Value { param($l, $s, $t) Write-Host "        [$l] $s $t"; if ($l -eq 'ERROR') { [void]$global:OpsTestErrors.Add("$s $t") } }
     $a | Add-Member -MemberType ScriptMethod -Name LogAction -Value { param($t) }
     $a | Add-Member -MemberType ScriptMethod -Name SetStatus -Value { param($t, $l) }
     $a | Add-Member -MemberType ScriptMethod -Name Diag -Value { param($s, $t) }
@@ -218,6 +219,44 @@ Check 'run.log written' ((Test-Path (Join-Path $out 'run.log')) -and (Get-Conten
 Check 'run failure reported (no CM console here)' ($result -like 'Failed*' -or $result -like '*errors*') $result
 Check 'run listed' (@(Get-OpsRunFolders -App $App -Platform 'SCCM').Count -eq 1)
 Set-Content -Path (Join-Path $out 'Sites.csv') -Value '"Name","Description"', '"HQ","main"' -Encoding UTF8
+
+# ---- the screens, built without a window (catches errors in the UI code) ----
+Write-Host 'Screens (headless)'
+foreach ($m in 'Lite\UI_OpsArea', 'Lite\UI_OpsTasks', 'Lite\UI_OpsQuestions', 'Lite\UI_OpsDiscovery', 'Lite\UI_OpsGlossary', 'Lite\UI_Tab_Data', 'Base\UI_Tab_Overview') {
+    $text = [System.IO.File]::ReadAllText((Join-Path $src "Modules\$m.psm1"))
+    New-Module -Name (Split-Path $m -Leaf) -ScriptBlock ([scriptblock]::Create($text)) | Import-Module -Global -Force
+}
+$global:OpsTestErrors.Clear()
+$global:OpsViews = $null
+$pages = @{}
+foreach ($code in 'AD', 'CM', 'CTX', 'VC', 'GEN') {
+    $tp = New-Object System.Windows.Forms.TabPage $code
+    try { New-OpsAreaTab -Page $tp -App $App -Code $code; $pages[$code] = $tp }
+    catch { Check "build $code tab" $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
+}
+$tp = New-Object System.Windows.Forms.TabPage 'Start'
+try { New-OverviewTab -Page $tp -App $App } catch { Check 'build Start here' $false "$($_.Exception.Message) | $($_.ScriptStackTrace)" }
+$tp = New-Object System.Windows.Forms.TabPage 'Data'
+try { New-OpsDataTab -Page $tp -App $App } catch { Check 'build Data tab' $false "$($_.Exception.Message) | $($_.ScriptStackTrace)" }
+Check 'views registered' (@($global:OpsViews).Count -ge 15) "$(@($global:OpsViews).Count)"
+$i = 0
+foreach ($v in @($global:OpsViews)) {
+    $i++
+    try { if ($v.Reload) { & $v.Reload } } catch { Check "reload view $i" $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
+}
+foreach ($v in @($global:OpsViews | Where-Object { $_.Grid -and $_.Grid.Rows.Count })) {
+    try { $v.Grid.ClearSelection(); $v.Grid.Rows[[Math]::Min(3, $v.Grid.Rows.Count - 1)].Selected = $true } catch { Check 'select a row' $false $_.Exception.Message }
+}
+$adTasks = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('BtnToday') })[0]
+Check 'AD tasks listed (40)' ($adTasks -and $adTasks.Grid.Rows.Count -eq 40) "$(if ($adTasks) { $adTasks.Grid.Rows.Count })"
+Check 'task detail rendered' ($adTasks -and $adTasks.Reader.Text.Length -gt 20)
+$adQ = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('Pick') })[0]
+Check 'AD questions listed (20)' ($adQ -and $adQ.Grid.Rows.Count -eq 20)
+$adD = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('Boxes') })[0]
+Check 'AD report rendered in the reader' ($adD -and $adD.Reader.Text -match 'Domain controllers')
+Check 'readiness line filled' ($adD -and $adD.Ready.Text.Length -gt 5) "$(if ($adD) { $adD.Ready.Text })"
+Check 'RTF escapes non-ASCII' ((ConvertTo-OpsRtfText "a $([char]0x2192) b") -eq 'a 薔? b')
+Check 'no errors logged by the screens' ($global:OpsTestErrors.Count -eq 0) (($global:OpsTestErrors | Select-Object -First 3) -join ' || ')
 
 # ---- packs ----
 Write-Host 'Packs'

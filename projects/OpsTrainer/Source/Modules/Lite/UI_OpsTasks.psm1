@@ -64,7 +64,12 @@ function New-OpsTasksView {
     $st.Grid = $grid; $st.Reader = $reader; $st.Box = $box; $st.Freq = $cbFreq; $st.Status = $cbStatus; $st.Count = $count
     $st.SetStatus = $cbSet; $st.Date = $dt; $st.Notes = $notes; $st.BtnSave = $btnSave; $st.BtnToday = $btnToday; $st.BtnEdit = $btnEdit; $st.BtnDel = $btnDel
 
-    $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter { param($Regex, $Text) $st.Regex = $Regex; Update-OpsTasksGrid -State $st }.GetNewClosure()
+    $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter {
+        param($Regex, $Text)
+        $st.Regex = $Regex
+        try { Update-OpsTasksGrid -State $st }
+        catch { $st.App.Log('ERROR', 'Tasks', "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)") }
+    }.GetNewClosure()
     foreach ($cb in @($cbFreq, $cbStatus)) { $cb.Add_SelectedIndexChanged({ & $st.Filter.Apply }.GetNewClosure()) }
     $grid.Add_SelectionChanged({ Show-OpsTaskDetail -State $st }.GetNewClosure())
     $btnSave.Add_Click({ Save-OpsTaskProgress -State $st }.GetNewClosure())
