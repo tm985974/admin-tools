@@ -255,7 +255,12 @@ Check 'AD questions listed (20)' ($adQ -and $adQ.Grid.Rows.Count -eq 20)
 $adD = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('Boxes') })[0]
 Check 'AD report rendered in the reader' ($adD -and $adD.Reader.Text -match 'Domain controllers')
 Check 'readiness line filled' ($adD -and $adD.Ready.Text.Length -gt 5) "$(if ($adD) { $adD.Ready.Text })"
-Check 'RTF escapes non-ASCII' ((ConvertTo-OpsRtfText "a $([char]0x2192) b") -eq 'a 薔? b')
+$esc = ConvertTo-OpsRtfText "a $([char]0x2192) b"
+Check 'RTF escapes non-ASCII' ($esc -eq ('a ' + [char]92 + 'u8594? b')) "got [$esc]"
+if ($adTasks) {
+    try { $adTasks.Loading = $false; Show-OpsTaskDetail -State $adTasks }
+    catch { Check 'task detail (direct call)' $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
+}
 Check 'no errors logged by the screens' ($global:OpsTestErrors.Count -eq 0) (($global:OpsTestErrors | Select-Object -First 3) -join ' || ')
 
 # ---- packs ----

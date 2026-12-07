@@ -16,12 +16,12 @@ function New-OpsDataTab {
 
     $hdr = New-Object System.Windows.Forms.Label
     $hdr.Text = 'Data and packs'; $hdr.Dock = 'Top'; $hdr.Height = 30
-    Set-HeaderStyle -App $App -Label $hdr; $hdr.AutoSize = $false
+    $hdr.Font = New-OpsFont -Size 16 -Name 'Segoe UI Semibold'; $hdr.ForeColor = (Get-OpsAccent 'GEN'); $hdr.AutoSize = $false
 
     $panel = New-Object System.Windows.Forms.FlowLayoutPanel
     $panel.Dock = 'Fill'; $panel.FlowDirection = 'TopDown'; $panel.WrapContents = $false; $panel.AutoScroll = $true
 
-    $sec1 = New-OpsLabel -Text 'Data folder'; Set-SectionStyle -App $App -Label $sec1; $sec1.Margin = New-Object System.Windows.Forms.Padding(0, 4, 0, 4)
+    $sec1 = New-OpsLabel -Text 'Data folder'; $sec1.Font = New-OpsFont -Size 11 -Style Bold; $sec1.ForeColor = (Get-OpsAccent 'GEN'); $sec1.AutoSize = $true; $sec1.Margin = New-Object System.Windows.Forms.Padding(0, 4, 0, 4)
     $info = New-OpsTextBox -Multi -ReadOnly -App $App
     $info.Size = New-Object System.Drawing.Size(760, 150)
     $row1 = New-Object System.Windows.Forms.FlowLayoutPanel; $row1.AutoSize = $true
@@ -29,7 +29,7 @@ function New-OpsDataTab {
     $btnRefresh = (New-OpsButton 'Refresh' -App $App)
     $row1.Controls.AddRange(@($btnOpen, $btnRefresh))
 
-    $sec2 = New-OpsLabel -Text 'Export a pack'; Set-SectionStyle -App $App -Label $sec2; $sec2.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
+    $sec2 = New-OpsLabel -Text 'Export a pack'; $sec2.Font = New-OpsFont -Size 11 -Style Bold; $sec2.ForeColor = (Get-OpsAccent 'GEN'); $sec2.AutoSize = $true; $sec2.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
     $note2 = New-OpsLabel -Text 'One encrypted file (AES-256, your passphrase - typed each time, never saved). Discovery output holds account names, IPs and host names: keep packs on the systems they came from.' -Muted -App $App
     $note2.MaximumSize = New-Object System.Drawing.Size(760, 0)
     $scope = New-Object System.Windows.Forms.FlowLayoutPanel; $scope.AutoSize = $true
@@ -43,7 +43,7 @@ function New-OpsDataTab {
     $what.Controls.AddRange(@($chkTraining, $chkDiscovery, $chkEnv))
     $btnExport = (New-OpsButton 'Export pack...' -App $App)
 
-    $sec3 = New-OpsLabel -Text 'Import a pack'; Set-SectionStyle -App $App -Label $sec3; $sec3.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
+    $sec3 = New-OpsLabel -Text 'Import a pack'; $sec3.Font = New-OpsFont -Size 11 -Style Bold; $sec3.ForeColor = (Get-OpsAccent 'GEN'); $sec3.AutoSize = $true; $sec3.Margin = New-Object System.Windows.Forms.Padding(0, 16, 0, 4)
     $note3 = New-OpsLabel -Text 'Merges into this copy: for progress, answers and your tasks the newer one wins; discovery runs are added when not here yet (never overwritten); environments are added when missing (needs the admin password or the developer build). You see what will change first.' -Muted -App $App
     $note3.MaximumSize = New-Object System.Drawing.Size(760, 0)
     $btnImport = (New-OpsButton 'Import pack...' -App $App)
