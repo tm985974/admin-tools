@@ -264,6 +264,10 @@ if ($adTasks) {
 Check 'task detail rendered' ($adTasks -and $adTasks.Reader.Text -match 'Why it matters') "$(if ($adTasks) { $adTasks.Reader.Text.Length })"
 if ($adQ) { try { Show-OpsQuestionDetail -State $adQ } catch { Check 'question detail (direct call)' $false "$($_.Exception.Message) | $($_.ScriptStackTrace)" } }
 Check 'question detail rendered' ($adQ -and $adQ.Reader.Text -match 'Why it matters') "$(if ($adQ) { $adQ.Reader.Text.Length })"
+$rb = New-Object System.Windows.Forms.RichTextBox
+$rr = New-OpsRtf; $rr.P('Trusts: between the forest and the DCs, see GPO and krbtgt - end-marker'); $rr.Muted('second line with SCCM MP end-two')
+$rb.Rtf = $rr.Text()
+Check 'underlined terms do not cut the text' ($rb.Text -match 'end-marker' -and $rb.Text -match 'end-two') "got [$($rb.Text)]"
 Check 'no errors logged by the screens' ($global:OpsTestErrors.Count -eq 0) (($global:OpsTestErrors | Select-Object -First 3) -join ' || ')
 
 # ---- packs ----

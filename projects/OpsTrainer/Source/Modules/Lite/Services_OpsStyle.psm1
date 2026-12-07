@@ -180,7 +180,7 @@ function ConvertTo-OpsRtfProse {
     $pos = 0
     foreach ($m in (Find-OpsGlossaryTerms -Text $Text)) {
         if ($m.Index -gt $pos) { [void]$sb.Append((ConvertTo-OpsRtfText $Text.Substring($pos, $m.Index - $pos))) }
-        [void]$sb.Append('{\uld\cf4 ').Append((ConvertTo-OpsRtfText $Text.Substring($m.Index, $m.Length))).Append('}')
+        [void]$sb.Append('{\ul\cf4 ').Append((ConvertTo-OpsRtfText $Text.Substring($m.Index, $m.Length))).Append('}')
         $pos = $m.Index + $m.Length
     }
     if ($pos -lt $Text.Length) { [void]$sb.Append((ConvertTo-OpsRtfText $Text.Substring($pos))) }
