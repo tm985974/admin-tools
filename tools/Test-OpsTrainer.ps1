@@ -250,7 +250,6 @@ foreach ($v in @($global:OpsViews | Where-Object { $_.Grid -and $_.Grid.Rows.Cou
 }
 $adTasks = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('BtnToday') })[0]
 Check 'AD tasks listed (40)' ($adTasks -and $adTasks.Grid.Rows.Count -eq 40) "$(if ($adTasks) { $adTasks.Grid.Rows.Count })"
-Check 'task detail rendered' ($adTasks -and $adTasks.Reader.Text.Length -gt 20)
 $adQ = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('Pick') })[0]
 Check 'AD questions listed (20)' ($adQ -and $adQ.Grid.Rows.Count -eq 20)
 $adD = @($global:OpsViews | Where-Object { $_.Code -eq 'AD' -and $_.ContainsKey('Boxes') })[0]
@@ -262,6 +261,9 @@ if ($adTasks) {
     try { $adTasks.Loading = $false; Show-OpsTaskDetail -State $adTasks }
     catch { Check 'task detail (direct call)' $false "$($_.Exception.Message) | $($_.InvocationInfo.PositionMessage) | $($_.ScriptStackTrace)" }
 }
+Check 'task detail rendered' ($adTasks -and $adTasks.Reader.Text -match 'Why it matters') "$(if ($adTasks) { $adTasks.Reader.Text.Length })"
+if ($adQ) { try { Show-OpsQuestionDetail -State $adQ } catch { Check 'question detail (direct call)' $false "$($_.Exception.Message) | $($_.ScriptStackTrace)" } }
+Check 'question detail rendered' ($adQ -and $adQ.Reader.Text -match 'Why it matters') "$(if ($adQ) { $adQ.Reader.Text.Length })"
 Check 'no errors logged by the screens' ($global:OpsTestErrors.Count -eq 0) (($global:OpsTestErrors | Select-Object -First 3) -join ' || ')
 
 # ---- packs ----

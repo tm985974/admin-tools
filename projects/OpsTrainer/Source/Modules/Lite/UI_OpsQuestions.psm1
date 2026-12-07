@@ -117,8 +117,8 @@ function Update-OpsQuestionsGrid {
     param([Parameter(Mandatory)] [hashtable]$State)
     $rows = @(Select-FilterMatch -Items $State.Rows -Regex $State.Regex -Property 'ID', 'Question', 'Why', 'WhoToAsk', 'Answer')
     switch ([string]$State.Show.SelectedItem) {
-        'Not answered yet'      { $rows = @($rows | Where-Object { -not $_.Answer.Trim() }) }
-        'Answered'              { $rows = @($rows | Where-Object { $_.Answer.Trim() }) }
+        'Not answered yet'      { $rows = @($rows | Where-Object { -not ([string]$_.Answer).Trim() }) }
+        'Answered'              { $rows = @($rows | Where-Object { ([string]$_.Answer).Trim() }) }
         'Answered by discovery' { $rows = @($rows | Where-Object { $_.SourceText -eq 'Discovered' }) }
         'Answered by me'        { $rows = @($rows | Where-Object { $_.SourceText -eq 'Entered by me' }) }
     }
@@ -138,7 +138,7 @@ function Update-OpsQuestionsGrid {
         }
     }
     finally { $g.ResumeLayout(); $State.Loading = $false }
-    $n = @($State.Rows | Where-Object { $_.Answer.Trim() }).Count
+    $n = @($State.Rows | Where-Object { ([string]$_.Answer).Trim() }).Count
     $State.Count.Text = "$n of $($State.Rows.Count) answered"
     foreach ($gr in $g.Rows) { if ($gr.Tag.ID -eq $keep) { $g.ClearSelection(); $gr.Selected = $true; try { $g.CurrentCell = $gr.Cells[0] } catch { }; break } }
     Show-OpsQuestionDetail -State $State
@@ -159,7 +159,7 @@ function Show-OpsQuestionDetail {
     $R.H2($r.Question)
     $R.Note("$($r.ID)   -   ask: $($r.WhoToAsk)", 2)
     $R.H3('Why it matters'); $R.P($r.Why)
-    if ($r.Answer.Trim()) {
+    if (([string]$r.Answer).Trim()) {
         $R.H3('Current answer')
         $R.P($r.Answer)
         if ($r.Source -eq 'Discovered') { $R.Note("DISCOVERED  -  from $($r.Evidence)", 5) }

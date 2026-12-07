@@ -411,31 +411,12 @@ function Format-OpsLocalTime {
 
 # ---- shared UI bits -------------------------------------------------------------
 
-function New-OpsGrid {
-    # A read-only, themed DataGridView (the template's grid look).
-    [CmdletBinding()]
-    param([Parameter(Mandatory)] $App)
-    $grid = New-Object System.Windows.Forms.DataGridView
-    $grid.Dock = 'Fill'
-    $grid.ReadOnly = $true; $grid.AllowUserToAddRows = $false; $grid.AllowUserToDeleteRows = $false
-    $grid.AllowUserToResizeRows = $false; $grid.RowHeadersVisible = $false; $grid.MultiSelect = $false
-    $grid.SelectionMode = 'FullRowSelect'; $grid.AutoSizeColumnsMode = 'Fill'
-    $grid.BackgroundColor = $App.Theme.Surface; $grid.BorderStyle = 'FixedSingle'; $grid.GridColor = $App.Theme.Border
-    $grid.EnableHeadersVisualStyles = $false
-    $grid.ColumnHeadersDefaultCellStyle.BackColor = $App.Theme.Header
-    $grid.ColumnHeadersDefaultCellStyle.ForeColor = $App.Theme.Title
-    $grid.DefaultCellStyle.SelectionBackColor = $App.Theme.Select
-    $grid.DefaultCellStyle.SelectionForeColor = $App.Theme.Text
-    $grid.AlternatingRowsDefaultCellStyle.BackColor = $App.Theme.AltRow
-    return $grid
-}
-
 function New-OpsLabel {
     [CmdletBinding()]
     param([string]$Text = '', [int]$X = 0, [int]$Y = 0, [switch]$Muted, $App)
     $l = New-Object System.Windows.Forms.Label
     $l.Text = $Text; $l.AutoSize = $true; $l.Location = New-Object System.Drawing.Point($X, $Y)
-    if ($Muted -and $App) { $l.ForeColor = $App.Theme.Muted }
+    if ($Muted) { $l.ForeColor = (Get-OpsStyle).Muted }
     return $l
 }
 
