@@ -22,17 +22,17 @@ function New-OpsGlossaryView {
     $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter {
         param($Regex, $Text)
         $rows = @(Select-FilterMatch -Items $st.Entries -Regex $Regex -Property 'Term', 'StandsFor', 'What', 'Why')
-        $R = New-OpsRtf -Accent (Get-OpsAccent 'GEN')
-        $R.H1('Glossary')
-        $R.Muted('Underlined words anywhere in Ops Trainer have these explanations - rest the mouse on them. Add your own terms to Config\Glossary.json.')
+        $doc = New-OpsRtf -Accent (Get-OpsAccent 'GEN')
+        $doc.H1('Glossary')
+        $doc.Muted('Underlined words anywhere in Ops Trainer have these explanations - rest the mouse on them. Add your own terms to Config\Glossary.json.')
         foreach ($e in $rows) {
             $t = [string]$e.Term
             if ($e.StandsFor -and [string]$e.StandsFor -ne $t) { $t += '  -  ' + [string]$e.StandsFor }
-            $R.H3($t)
-            $R.P([string]$e.What)
-            if ($e.Why) { $R.Muted("Why it matters: $($e.Why)") }
+            $doc.H3($t)
+            $doc.P([string]$e.What)
+            if ($e.Why) { $doc.Muted("Why it matters: $($e.Why)") }
         }
-        $st.Reader.Rtf = $R.Text()
+        $st.Reader.Rtf = $doc.Text()
         $st.Count.Text = "$($rows.Count) of $($st.Entries.Count) terms"
     }.GetNewClosure()
     $Page.Add_VisibleChanged({ if ($Page.Visible -and $st.Stale) { $st.Stale = $false; & $st.Filter.Apply } }.GetNewClosure())

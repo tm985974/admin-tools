@@ -65,42 +65,42 @@ function Get-OpsTableLines {
 function Add-OpsReportRows {
     # Few columns: an aligned table. Many columns: one short card per row.
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $R, [object[]]$Rows, [int]$Cap = 3000)
+    param([Parameter(Mandatory)] $Doc, [object[]]$Rows, [int]$Cap = 3000)
     if (-not $Rows.Count) { return }
     $cols = @($Rows[0].PSObject.Properties | ForEach-Object { $_.Name })
     $show = @($Rows | Select-Object -First $Cap)
-    if ($cols.Count -le 5) { $R.Mono((Get-OpsTableLines -Rows $show -Columns $cols)) }
+    if ($cols.Count -le 5) { $doc.Mono((Get-OpsTableLines -Rows $show -Columns $cols)) }
     else {
         foreach ($r in $show) {
             $title = Format-OpsCell $r.($cols[0]) 90
             $bits = foreach ($c in $cols[1..($cols.Count - 1)]) { $v = Format-OpsCell $r.$c 70; if ($v -ne '') { "${c}: $v" } }
-            $R.Card($(if ($title) { $title } else { '(no name)' }), (@($bits) -join '   |   '))
+            $doc.Card($(if ($title) { $title } else { '(no name)' }), (@($bits) -join '   |   '))
         }
     }
-    if ($Rows.Count -gt $Cap) { $R.Note("... and $($Rows.Count - $Cap) more rows - the full list is in the file (Open folder).", 2) }
+    if ($Rows.Count -gt $Cap) { $doc.Note("... and $($Rows.Count - $Cap) more rows - the full list is in the file (Open folder).", 2) }
 }
 
 function Add-OpsReportSummary {
     [CmdletBinding()]
-    param([Parameter(Mandatory)] $R, [object[]]$Rows, $Entry)
+    param([Parameter(Mandatory)] $Doc, [object[]]$Rows, $Entry)
     $n = $Rows.Count
-    $R.Label('Total', ('{0:N0}' -f $n))
+    $doc.Label('Total', ('{0:N0}' -f $n))
     foreach ($w in @($Entry.CountWhere)) {
         if (-not $w) { continue }
         $c = @($Rows | Where-Object { [string]$_.($w.Column) -eq [string]$w.Equals }).Count
-        $R.Label('Of these', ('{0:N0} {1}' -f $c, [string]$w.Label))
+        $doc.Label('Of these', ('{0:N0} {1}' -f $c, [string]$w.Label))
     }
     foreach ($g in @($Entry.GroupBy)) {
         if (-not $g) { continue }
         $groups = @($Rows | Group-Object -Property $g | Sort-Object -Property Count -Descending)
         $lines = @(foreach ($x in ($groups | Select-Object -First 15)) { '{0,8:N0}   {1}' -f $x.Count, $(if ([string]$x.Name) { [string]$x.Name } else { '(blank)' }) })
         if ($groups.Count -gt 15) { $lines += ('{0,8:N0}   ({1} other values)' -f (@($groups | Select-Object -Skip 15 | Measure-Object -Property Count -Sum).Sum), ($groups.Count - 15)) }
-        $R.H3("By $g")
-        $R.Mono($lines)
+        $doc.H3("By $g")
+        $doc.Mono($lines)
     }
     $max = 0; if ($Entry.PSObject.Properties['ListIfAtMost']) { $max = [int]$Entry.ListIfAtMost }
-    if ($max -gt 0 -and $n -le $max) { $R.H3('The list'); Add-OpsReportRows -R $R -Rows $Rows }
-    elseif ($max -gt 0) { $R.Note("Too many to list here ($n) - the full list is in the file (Open folder).", 2) }
+    if ($max -gt 0 -and $n -le $max) { $doc.H3('The list'); Add-OpsReportRows -Doc $doc -Rows $Rows }
+    elseif ($max -gt 0) { $doc.Note("Too many to list here ($n) - the full list is in the file (Open folder).", 2) }
 }
 
 function Get-OpsFileChange {
@@ -126,40 +126,40 @@ function New-OpsPlatformReport {
     if (-not $EnvKey) { $EnvKey = Get-OpsEnvKey -App $App }
     [void](Get-OpsGlossary -App $App)
     $tech = Get-OpsTech -Code $Code
-    $R = New-OpsRtf -Accent (Get-OpsAccent $Code)
-    $R.H1("$($tech.Tab)  -  $EnvKey")
+    $doc = New-OpsRtf -Accent (Get-OpsAccent $Code)
+    $doc.H1("$($tech.Tab)  -  $EnvKey")
 
     $run = Get-OpsLatestRun -App $App -Platform $tech.Platform -EnvKey $EnvKey
     if ($run) {
         $i = $run.Info
         $when = Format-OpsLocalTime $(if ($i) { [string]$i.StartedUtc } else { '' })
         if (-not $when) { $when = $run.Name }
-        if ($i -and [string]$i.Computer -eq '(imported)') { $R.Note("DISCOVERED  -  made on another computer, imported $when", 5) }
-        else { $R.Note("DISCOVERED  -  $when on $(if ($i) { $i.Computer } else { '?' }) by $(if ($i) { $i.Script } else { 'the discovery script' })", 5) }
-        if ($i -and [string]$i.Result -and [string]$i.Result -ne 'Completed' -and [string]$i.Result -notlike 'Imported*') { $R.Note("Result: $($i.Result)", 6) }
-        if ($run.Previous) { $R.Note("Changes are compared with the previous run ($($run.Previous.Name)). $($run.Count) run(s) kept.", 2) }
+        if ($i -and [string]$i.Computer -eq '(imported)') { $doc.Note("DISCOVERED  -  made on another computer, imported $when", 5) }
+        else { $doc.Note("DISCOVERED  -  $when on $(if ($i) { $i.Computer } else { '?' }) by $(if ($i) { $i.Script } else { 'the discovery script' })", 5) }
+        if ($i -and [string]$i.Result -and [string]$i.Result -ne 'Completed' -and [string]$i.Result -notlike 'Imported*') { $doc.Note("Result: $($i.Result)", 6) }
+        if ($run.Previous) { $doc.Note("Changes are compared with the previous run ($($run.Previous.Name)). $($run.Count) run(s) kept.", 2) }
     }
 
     $notes = @(Get-OpsNotes -App $App -Code $Code -EnvKey $EnvKey)
     if ($notes.Count) {
-        $R.H2('My notes')
-        $R.Note('ENTERED MANUALLY', 6)
-        foreach ($n in $notes) { $R.H3((Format-OpsLocalTime ([string]$n.CreatedUtc))); $R.P([string]$n.Text) }
+        $doc.H2('My notes')
+        $doc.Note('ENTERED MANUALLY', 6)
+        foreach ($n in $notes) { $doc.H3((Format-OpsLocalTime ([string]$n.CreatedUtc))); $doc.P([string]$n.Text) }
     }
 
     if (-not $run) {
-        $R.H2('Nothing discovered yet')
-        $R.P('Fill in the settings above, check the readiness line, then press Run discovery. The results appear here as one readable page. You can also add notes of your own at any time.')
-        return $R.Text()
+        $doc.H2('Nothing discovered yet')
+        $doc.P('Fill in the settings above, check the readiness line, then press Run discovery. The results appear here as one readable page. You can also add notes of your own at any time.')
+        return $doc.Text()
     }
 
     $log = Join-Path $run.Path 'run.log'
     if (Test-Path -LiteralPath $log) {
         $bad = @(Get-Content -LiteralPath $log -Encoding UTF8 | Where-Object { $_ -match '^(ERROR|WARNING):' } | Select-Object -First 30)
         if ($bad.Count) {
-            $R.H2('Problems during the run')
-            $R.Muted('These parts could not be collected (missing tools or rights on the computer that ran it). The rest of the page is still good.')
-            $R.Mono(@($bad | ForEach-Object { Format-OpsCell $_ 160 }))
+            $doc.H2('Problems during the run')
+            $doc.Muted('These parts could not be collected (missing tools or rights on the computer that ran it). The rest of the page is still good.')
+            $doc.Mono(@($bad | ForEach-Object { Format-OpsCell $_ 160 }))
         }
     }
 
@@ -168,40 +168,40 @@ function New-OpsPlatformReport {
     $html = @(Get-ChildItem -LiteralPath $run.Path -Recurse -File -Filter *.html -ErrorAction SilentlyContinue)
     $byDir = $files | Group-Object -Property { $_.DirectoryName.Substring($run.Path.Length).TrimStart('\') } | Sort-Object -Property @{ Expression = { $_.Name -ne '' } }, Name
     foreach ($grp in $byDir) {
-        if ($grp.Name) { $R.H1((Get-OpsFolderLabel $tech.Platform $grp.Name)) }
+        if ($grp.Name) { $doc.H1((Get-OpsFolderLabel $tech.Platform $grp.Name)) }
         $ordered = $grp.Group | ForEach-Object { $f = $_; $c = Find-OpsCatalogEntry -Catalog $catalog -Name $f.BaseName; [pscustomobject]@{ File = $f; Entry = $c.Entry; Order = $c.Order } } | Sort-Object -Property Order, @{ Expression = { $_.File.Name } }
         foreach ($x in $ordered) {
             $f = $x.File; $e = $x.Entry
             $title = $(if ($e) { [string]$e.Title } else { ($f.BaseName -replace '_', ' ') })
-            $R.H2($title)
-            if ($e -and $e.What) { $R.Muted("What it is: $($e.What)") }
-            if ($e -and $e.Why) { $R.Muted("Why it matters: $($e.Why)") }
+            $doc.H2($title)
+            if ($e -and $e.What) { $doc.Muted("What it is: $($e.What)") }
+            if ($e -and $e.Why) { $doc.Muted("Why it matters: $($e.Why)") }
             if ($run.Previous -and $f.Extension -eq '.csv') {
                 $ch = Get-OpsFileChange -File $f.FullName -Previous (Join-Path $run.Previous.Path $f.FullName.Substring($run.Path.Length).TrimStart('\'))
-                if ($ch -and ($ch.Added + $ch.Removed) -gt 0) { $R.Note("Changed since the previous run: $($ch.Added) row(s) added, $($ch.Removed) removed", 6) }
-                elseif ($ch) { $R.Note('Same as the previous run', 2) }
+                if ($ch -and ($ch.Added + $ch.Removed) -gt 0) { $doc.Note("Changed since the previous run: $($ch.Added) row(s) added, $($ch.Removed) removed", 6) }
+                elseif ($ch) { $doc.Note('Same as the previous run', 2) }
             }
             try {
                 if ($f.Extension -eq '.txt') {
                     $lines = @(Get-Content -LiteralPath $f.FullName -ErrorAction Stop | Where-Object { $_.Trim() -ne '' })
-                    if (-not $lines.Count) { $R.P('Empty - nothing was reported (for the dcdiag check that means healthy).') }
+                    if (-not $lines.Count) { $doc.P('Empty - nothing was reported (for the dcdiag check that means healthy).') }
                     else {
-                        $R.Mono(@($lines | Select-Object -First 300 | ForEach-Object { Format-OpsCell $_ 170 }))
-                        if ($lines.Count -gt 300) { $R.Note("... $($lines.Count - 300) more lines in the file.", 2) }
+                        $doc.Mono(@($lines | Select-Object -First 300 | ForEach-Object { Format-OpsCell $_ 170 }))
+                        if ($lines.Count -gt 300) { $doc.Note("... $($lines.Count - 300) more lines in the file.", 2) }
                     }
                     continue
                 }
                 $rows = @(Get-OpsCsvRows -Path $f.FullName)
-                if (-not $rows.Count) { $R.P('Nothing found.'); continue }
-                if ($e -and [string]$e.Mode -eq 'Summary') { Add-OpsReportSummary -R $R -Rows $rows -Entry $e }
-                else { Add-OpsReportRows -R $R -Rows $rows }
+                if (-not $rows.Count) { $doc.P('Nothing found.'); continue }
+                if ($e -and [string]$e.Mode -eq 'Summary') { Add-OpsReportSummary -Doc $doc -Rows $rows -Entry $e }
+                else { Add-OpsReportRows -Doc $doc -Rows $rows }
             }
-            catch { $R.Note("Could not read $($f.Name): $($_.Exception.Message)", 7) }
+            catch { $doc.Note("Could not read $($f.Name): $($_.Exception.Message)", 7) }
         }
     }
     if ($html.Count) {
-        $R.H2('Reports to open in the browser')
-        foreach ($h in $html) { $R.Bullet("$($h.Name) - open it with Open folder.") }
+        $doc.H2('Reports to open in the browser')
+        foreach ($h in $html) { $doc.Bullet("$($h.Name) - open it with Open folder.") }
     }
-    return $R.Text()
+    return $doc.Text()
 }

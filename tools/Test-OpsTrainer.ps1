@@ -144,6 +144,7 @@ foreach ($stamp in '20261101_0900', '20261201_0900') {
     $dcs | Export-Csv (Join-Path $dom 'DomainControllers.csv') -NoTypeInformation -Encoding UTF8
     1..250 | ForEach-Object { [pscustomobject]@{ Name = "SRV$_"; OperatingSystem = $(if ($_ % 3) { 'Windows Server 2022' } else { 'Windows Server 2016' }); Enabled = 'True' } } | Export-Csv (Join-Path $dom 'Servers.csv') -NoTypeInformation -Encoding UTF8
     [pscustomobject]@{ Name = 'krbtgt'; PasswordLastSet = '2024-05-01 10:00:00' } | Export-Csv (Join-Path $dom 'krbtgt.csv') -NoTypeInformation -Encoding UTF8
+    [pscustomobject]@{ Group = 'Domain Admins'; Name = 'Admin One'; SamAccountName = 'admin1'; objectClass = 'user'; distinguishedName = 'CN=Admin One,OU=Admins,DC=corp'; Note = 'wide-row-marker' } | Export-Csv (Join-Path $dom 'PrivilegedGroupMembers.csv') -NoTypeInformation -Encoding UTF8
     [pscustomobject]@{ Result = 'None found'; Collected = (Get-Date) } | Export-Csv (Join-Path $dom 'Trusts.csv') -NoTypeInformation -Encoding UTF8
     Set-Content -Path (Join-Path $dom 'dcdiag_errors_only.txt') -Value ''
     Set-Content -Path (Join-Path $run 'run.log') -Value 'start', "ERROR: The term 'dfsrmig' is not recognized (sample)"
@@ -167,6 +168,7 @@ foreach ($want in 'DISCOVERED', 'ENTERED MANUALLY', 'Domain controllers', 'Why i
 }
 Check 'report summarizes 250 servers (no full list)' ($rtf.Contains('250') -and -not $rtf.Contains('SRV249'))
 Check 'report lists the DCs' ($rtf.Contains('dc02'))
+Check 'report shows wide rows as cards' ($rtf.Contains('wide-row-marker') -and $rtf.Contains('Admin One'))
 $rtf2 = New-OpsPlatformReport -App $App -Code 'CM'
 Check 'report with no run' ($rtf2.Contains('Nothing discovered yet'))
 

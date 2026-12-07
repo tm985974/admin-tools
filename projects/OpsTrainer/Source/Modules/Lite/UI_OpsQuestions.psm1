@@ -37,19 +37,19 @@ function New-OpsQuestionsView {
     $right.Dock = 'Right'; $right.Width = 380; $right.Padding = New-Object System.Windows.Forms.Padding(14, 4, 0, 0); $right.BackColor = $s.Paper
     $lbl = New-Object System.Windows.Forms.Label; $lbl.Text = 'My answer (this domain)'; $lbl.Dock = 'Top'; $lbl.Height = 24; $lbl.ForeColor = $s.Muted
     $pick = New-Object System.Windows.Forms.ComboBox; $pick.DropDownStyle = 'DropDown'; $pick.Dock = 'Top'; $pick.Font = New-OpsFont -Size 10.5
-    $text = New-Object System.Windows.Forms.TextBox; $text.Multiline = $true; $text.ScrollBars = 'Vertical'; $text.AcceptsReturn = $true; $text.Dock = 'Fill'; $text.Font = New-OpsFont
+    $ansBox = New-Object System.Windows.Forms.TextBox; $ansBox.Multiline = $true; $ansBox.ScrollBars = 'Vertical'; $ansBox.AcceptsReturn = $true; $ansBox.Dock = 'Fill'; $ansBox.Font = New-OpsFont
     $hint = New-Object System.Windows.Forms.Label; $hint.Dock = 'Top'; $hint.Height = 22; $hint.ForeColor = $s.Muted
     $flow = New-Object System.Windows.Forms.FlowLayoutPanel; $flow.Dock = 'Bottom'; $flow.Height = 44; $flow.Padding = New-Object System.Windows.Forms.Padding(0, 6, 0, 0)
     $btnSave = New-OpsButton 'Save answer' -App $App -Accent $accent -Primary
     $btnUse = New-OpsButton 'Use discovered answer' -App $App -Accent $accent
     $flow.Controls.AddRange(@($btnSave, $btnUse))
-    $right.Controls.Add($text); $right.Controls.Add($hint); $right.Controls.Add($pick); $right.Controls.Add($flow); $right.Controls.Add($lbl)
+    $right.Controls.Add($ansBox); $right.Controls.Add($hint); $right.Controls.Add($pick); $right.Controls.Add($flow); $right.Controls.Add($lbl)
     $split.Panel2.Controls.Add((New-OpsPadPanel -Content $reader -Pad 14))
     $split.Panel2.Controls.Add($right)
 
     $Page.Controls.Add($split)
     $Page.Controls.Add($bar)
-    $st.Grid = $grid; $st.Reader = $reader; $st.Show = $cbShow; $st.Count = $count; $st.Pick = $pick; $st.TextBox = $text; $st.Hint = $hint
+    $st.Grid = $grid; $st.Reader = $reader; $st.Show = $cbShow; $st.Count = $count; $st.Pick = $pick; $st.TextBox = $ansBox; $st.Hint = $hint
     $st.BtnSave = $btnSave; $st.BtnUse = $btnUse
 
     $st.Filter = Register-ListFilter -App $App -TextBox $box -OnFilter {
@@ -155,20 +155,20 @@ function Show-OpsQuestionDetail {
     $State.BtnUse.Enabled = ($r -and $r.Auto -and ($r.Suggested -or $r.Source -ne 'Discovered'))
     if (-not $r) { $State.Reader.Rtf = (New-OpsRtf -Accent $State.Accent).Text(); $State.TextBox.Text = ''; $State.Pick.Text = ''; return }
 
-    $R = New-OpsRtf -Accent $State.Accent
-    $R.H2($r.Question)
-    $R.Note("$($r.ID)   -   ask: $($r.WhoToAsk)", 2)
-    $R.H3('Why it matters'); $R.P($r.Why)
+    $doc = New-OpsRtf -Accent $State.Accent
+    $doc.H2($r.Question)
+    $doc.Note("$($r.ID)   -   ask: $($r.WhoToAsk)", 2)
+    $doc.H3('Why it matters'); $doc.P($r.Why)
     if (([string]$r.Answer).Trim()) {
-        $R.H3('Current answer')
-        $R.P($r.Answer)
-        if ($r.Source -eq 'Discovered') { $R.Note("DISCOVERED  -  from $($r.Evidence)", 5) }
-        else { $R.Note("ENTERED MANUALLY  -  $(Format-OpsLocalTime $r.UpdatedUtc)" + $(if ($r.Evidence) { "  ($($r.Evidence))" } else { '' }), 6) }
-        if ($r.Suggested) { $R.Muted("Discovery says: $($r.Suggested)") }
+        $doc.H3('Current answer')
+        $doc.P($r.Answer)
+        if ($r.Source -eq 'Discovered') { $doc.Note("DISCOVERED  -  from $($r.Evidence)", 5) }
+        else { $doc.Note("ENTERED MANUALLY  -  $(Format-OpsLocalTime $r.UpdatedUtc)" + $(if ($r.Evidence) { "  ($($r.Evidence))" } else { '' }), 6) }
+        if ($r.Suggested) { $doc.Muted("Discovery says: $($r.Suggested)") }
     }
-    elseif ($r.Auto) { $R.Muted('Discovery can answer this: run the discovery for this technology, then Fill from discovery.') }
-    else { $R.Muted('Only a person can answer this one - ask, then type the answer on the right.') }
-    $State.Reader.Rtf = $R.Text()
+    elseif ($r.Auto) { $doc.Muted('Discovery can answer this: run the discovery for this technology, then Fill from discovery.') }
+    else { $doc.Muted('Only a person can answer this one - ask, then type the answer on the right.') }
+    $State.Reader.Rtf = $doc.Text()
 
     $choice = @('YesNo', 'Choice') -contains $r.Type
     $State.Pick.Visible = $choice
@@ -217,23 +217,23 @@ function Show-OpsCompareDomains {
     param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Code)
     $tech = Get-OpsTech -Code $Code
     $domains = @(Get-OpsAnswerDomains -App $App)
-    $R = New-OpsRtf -Accent (Get-OpsAccent $Code)
-    $R.H1("$($tech.Tab)  -  answers across domains")
-    if (-not $domains.Count) { $R.P('No answers saved yet in any domain.') }
+    $doc = New-OpsRtf -Accent (Get-OpsAccent $Code)
+    $doc.H1("$($tech.Tab)  -  answers across domains")
+    if (-not $domains.Count) { $doc.P('No answers saved yet in any domain.') }
     else {
-        $R.Muted("Domains: $($domains -join ', ').  Questions whose answers differ are marked.")
+        $doc.Muted("Domains: $($domains -join ', ').  Questions whose answers differ are marked.")
         $all = @{}; foreach ($d in $domains) { $all[$d] = Get-OpsAnswers -App $App -EnvKey $d }
         foreach ($q in (Get-OpsQuestions -App $App -Code $Code)) {
-            $R.H3("$($q.ID)   $($q.Question)")
+            $doc.H3("$($q.ID)   $($q.Question)")
             $vals = @()
             foreach ($d in $domains) {
                 $a = $all[$d][[string]$q.ID]
                 $v = $(if ($a -and ([string]$a.Answer).Trim()) { [string]$a.Answer } else { '' })
                 if ($v) { $vals += $v.ToLowerInvariant() }
                 $tag = $(if (-not $v) { '' } elseif ([string]$a.Source -eq 'Discovered') { '   (discovered)' } else { '   (entered by me)' })
-                $R.Label($d, $(if ($v) { $v + $tag } else { '-' }))
+                $doc.Label($d, $(if ($v) { $v + $tag } else { '-' }))
             }
-            if (@($vals | Sort-Object -Unique).Count -gt 1) { $R.Note('Different across domains', 6) }
+            if (@($vals | Sort-Object -Unique).Count -gt 1) { $doc.Note('Different across domains', 6) }
         }
     }
     $f = New-Object System.Windows.Forms.Form
@@ -241,6 +241,6 @@ function Show-OpsCompareDomains {
     $f.BackColor = (Get-OpsStyle).Paper
     $rd = New-OpsReader -App $App
     $f.Controls.Add((New-OpsPadPanel -Content $rd -Pad 16))
-    $rd.Rtf = $R.Text()
+    $rd.Rtf = $doc.Text()
     try { [void]$f.ShowDialog() } finally { $f.Dispose() }
 }

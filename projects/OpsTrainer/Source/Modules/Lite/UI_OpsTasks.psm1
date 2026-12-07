@@ -161,14 +161,14 @@ function Show-OpsTaskDetail {
     foreach ($c in @($State.SetStatus, $State.Date, $State.Notes, $State.BtnSave, $State.BtnToday, $State.BtnEdit)) { $c.Enabled = $on }
     $State.BtnDel.Enabled = ($on -and $r.Source -ne 'Shipped')
     if (-not $r) { $State.Reader.Rtf = (New-OpsRtf -Accent $State.Accent).Text(); $State.Notes.Text = ''; return }
-    $R = New-OpsRtf -Accent $State.Accent
-    $R.H2($r.Task)
+    $doc = New-OpsRtf -Accent $State.Accent
+    $doc.H2($r.Task)
     $src = switch ($r.Source) { 'Edited' { '  -  shipped task, edited by you' } 'Mine' { '  -  your own task' } default { '' } }
-    $R.Note("$($r.ID)   -   $($r.Freq)$src", 2)
-    if ($r.Why) { $R.H3('Why it matters'); $R.P($r.Why) }
-    if ($r.How) { $R.H3('How to do it / find out'); $R.P($r.How) }
-    if ($r.Comments) { $R.H3('Tips from the list'); $R.P($r.Comments) }
-    $State.Reader.Rtf = $R.Text()
+    $doc.Note("$($r.ID)   -   $($r.Freq)$src", 2)
+    if ($r.Why) { $doc.H3('Why it matters'); $doc.P($r.Why) }
+    if ($r.How) { $doc.H3('How to do it / find out'); $doc.P($r.How) }
+    if ($r.Comments) { $doc.H3('Tips from the list'); $doc.P($r.Comments) }
+    $State.Reader.Rtf = $doc.Text()
     $State.SetStatus.SelectedItem = $(if ($r.Status) { $r.Status } else { 'Not started' })
     $d = [datetime]::MinValue
     if ($r.LastDone -and [datetime]::TryParse($r.LastDone, [ref]$d)) { $State.Date.Value = $d; $State.Date.Checked = $true }
