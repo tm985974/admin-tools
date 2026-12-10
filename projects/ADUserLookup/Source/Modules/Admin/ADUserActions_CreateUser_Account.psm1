@@ -417,7 +417,7 @@ function Invoke-CreateUser {
                 'Domain'       = $script:UAContext.Domain
                 'Timestamp'    = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
             }
-            $adminBodyText = "User '$sam' created successfully and is enabled and ready for use." + $groupLines
+            $adminBodyText = "$acctLabel was created and is enabled and ready for use." + $groupLines
 
             $recipDetails = [ordered]@{
                 'Account'    = $acctLabel
@@ -426,7 +426,7 @@ function Invoke-CreateUser {
             }
             # v1.6.0: no body text for the person - the welcome message
             # (Domain Defaults > New Account Welcome) opens the email instead.
-            $recipBodyText = ''
+            $recipBodyText = "Your account ($sam) has been created."
 
             $mode = if (Get-Command Get-MailModeSelection -ErrorAction SilentlyContinue) {
                 Get-MailModeSelection -Selector $script:UANewMailMode

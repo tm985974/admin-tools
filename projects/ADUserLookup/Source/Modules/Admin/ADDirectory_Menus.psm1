@@ -344,7 +344,7 @@ function New-UserContextMenu {
                         'Account'   = "$disp ($sam)"
                     }
 
-                    $bodyText = "The Active Directory account listed above has been unlocked." + "`r`n`r`n" +
+                    $bodyText = "Your account ($sam) has been unlocked." + "`r`n`r`n" +
                                 "If you did not request this action, please contact your IT administrator immediately."
 
                     & $showMailDlgFn `
@@ -489,6 +489,7 @@ function New-UserContextMenu {
         if ($ok -gt 0 -and $showMailDlgFn) {
             $enabledCsv = $enabledOk -join ', '
             $details = [ordered]@{
+                'Account(s)' = $enabledCsv
                 'Admin'     = if ($capturedDirContext -and $capturedDirContext.AdminAccount) { $capturedDirContext.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                 'Domain'    = if ($capturedDirContext -and $capturedDirContext.Domain)       { $capturedDirContext.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
@@ -724,6 +725,7 @@ function New-GroupContextMenu {
                 $usersCsv  = $sams  -join ', '
                 $groupsCsv = $names -join ', '
                 $details = [ordered]@{
+                    'Account(s)' = $usersCsv
                     'Removed'   = "$ok membership(s)"
                     'Admin'     = if ($capturedDirContext -and $capturedDirContext.AdminAccount) { $capturedDirContext.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                     'Domain'    = if ($capturedDirContext -and $capturedDirContext.Domain)       { $capturedDirContext.Domain }       else { $env:USERDNSDOMAIN }
@@ -1067,6 +1069,7 @@ function New-ComputerContextMenu {
         if ($result.OkCount -gt 0 -and $showMailDlgFnComp) {
             $restartedOk = @($result.Results | Where-Object { $_.Success } | ForEach-Object { $_.Name })
             $details = [ordered]@{
+                'Computer(s)' = ($restartedOk -join ', ')
                 'Admin'     = if ($capturedCompContext -and $capturedCompContext.AdminAccount) { $capturedCompContext.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                 'Domain'    = if ($capturedCompContext -and $capturedCompContext.Domain)       { $capturedCompContext.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')

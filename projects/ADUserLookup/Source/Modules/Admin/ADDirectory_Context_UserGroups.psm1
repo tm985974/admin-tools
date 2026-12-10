@@ -357,7 +357,7 @@ function Show-EditUserGroupsDialog {
                 'Domain'    = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
             }
-            $bodyText = "'$dispLbl' was removed from the following group(s):" + "`r`n`r`n" +
+            $bodyText = "$dispLbl was removed from the following group(s):" + "`r`n`r`n" +
                         (($removedOk | ForEach-Object { "- " + $_ }) -join "`r`n")
             & $showMailDlgFnR `
                 -Context     $Context `
@@ -552,7 +552,7 @@ function Show-EditUserGroupsDialog {
                 'Account'       = $dispLabel2
             }
 
-            $bodyText = "The Active Directory account listed above has been added to the following group(s):" + "`r`n`r`n" +
+            $bodyText = "Your account ($Sam) has been added to the following group(s):" + "`r`n`r`n" +
                         $groupLines + "`r`n`r`n" +
                         "If you did not expect this change, please contact your IT administrator."
 

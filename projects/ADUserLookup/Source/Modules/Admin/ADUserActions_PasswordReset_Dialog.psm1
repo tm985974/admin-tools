@@ -149,7 +149,7 @@ function Show-ResetPasswordDialog {
     # uses.
     $modeSelector = $null
     if (Get-Command New-MailModeSelector -ErrorAction SilentlyContinue) {
-        $modeSelector = New-MailModeSelector -Parent $dlg -X 16 -Y 200 -DefaultMode 'Both'
+        $modeSelector = New-MailModeSelector -Parent $dlg -X 16 -Y 200 -DefaultMode 'Individual'
     }
 
     $lStatus           = New-Object System.Windows.Forms.Label
@@ -270,14 +270,14 @@ function Show-ResetPasswordDialog {
                     'Domain'        = if ($capturedContext -and $capturedContext.Domain)       { $capturedContext.Domain }       else { $env:USERDNSDOMAIN }
                     'Timestamp'     = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
                 }
-                $adminBody = "The password for the Active Directory account listed above has been reset."
+                $adminBody = "The password for $acctLabel has been reset."
 
                 $recipDetails = [ordered]@{
                     'Account'       = $acctLabel
                     'Username'      = $capturedSam
                     'New Password'  = $pw
                 }
-                $recipBody = "The password for the Active Directory account listed above has been reset." + "`r`n`r`n" +
+                $recipBody = "The password for your account ($capturedSam) has been reset." + "`r`n`r`n" +
                              "If you did not request this change, please contact your IT administrator immediately."
 
                 & $sendBatchMailFn `

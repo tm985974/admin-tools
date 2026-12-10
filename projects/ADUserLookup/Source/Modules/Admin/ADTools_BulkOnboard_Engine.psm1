@@ -320,12 +320,13 @@ function Invoke-BulkOnboard {
                 OU          = $ouDN
             })
             $welcomeDetails = [ordered]@{
-                'Display Name' = $display
+                'Account'  = "$display ($logon)"
+                'Username' = $logon
+                'Password' = $pw
             }
             # v1.6.0: password is permanent (no change at first logon); the
             # welcome message (Domain Defaults) opens the email.
-            $welcomeBody = "Username: $logon" + "`r`n" +
-                           "Password: $pw"
+            $welcomeBody = "Your account ($logon) has been created."
             [void]$recipients.Add([PSCustomObject]@{
                 Sam      = $logon
                 Subject  = "Your new AD account: $logon"
@@ -349,6 +350,7 @@ function Invoke-BulkOnboard {
     # -- Notification mail - Admin Only / Individual / Both / None ----------
     if ($ok -gt 0 -and $MailMode -ne 'None' -and (Get-Command Send-ADBatchNotificationMail -ErrorAction SilentlyContinue)) {
         $adminDetails = [ordered]@{
+            'Account(s)' = "$($createdRows.Count) created"
             'Admin'     = if ($script:ToolsCtx -and $script:ToolsCtx.AdminAccount) { $script:ToolsCtx.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
             'Domain'    = if ($script:ToolsCtx -and $script:ToolsCtx.Domain)       { $script:ToolsCtx.Domain }       else { $env:USERDNSDOMAIN }
             'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')

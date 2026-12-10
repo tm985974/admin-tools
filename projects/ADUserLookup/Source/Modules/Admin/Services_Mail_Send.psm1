@@ -425,7 +425,9 @@ function Send-ADNotificationMail {
     if ($safeIntro) { [void]$html.Append($BLOCK + $safeIntro + '</div>') }
 
     # Detail rows as plain "Label: value" lines
-    $rows = ConvertTo-MailDetailRows $Details
+    # @() matters: with ONE detail row PowerShell unrolls the list to a single
+    # object, which has no .Count in Windows PowerShell 5.1 - the row was lost.
+    $rows = @(ConvertTo-MailDetailRows $Details)
     if ($rows.Count -gt 0) {
         $lines = [System.Collections.Generic.List[string]]::new()
         foreach ($r in $rows) {

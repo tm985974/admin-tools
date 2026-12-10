@@ -507,8 +507,9 @@ function Show-NotificationMailDialog {
     # -----------------------------------------------------------------------
     # Additional Info checkboxes  y=616-662 (2x2 grid)
     # Optional blocks, sourced from the connected domain's Domain Defaults
-    # (AdditionalInfo1-4, resolved into $dd above). Info 1 defaults checked;
-    # Info 2-4 default unchecked. Left enabled even when $dd is $null or a
+    # (AdditionalInfo1-4, resolved into $dd above). Which start ticked comes
+    # from AdditionalInfo<N>Default (Environment > Messages, ADUserLookup
+    # 1.2.24); without it Info 1 is ticked and Info 2-4 are not. Left enabled even when $dd is $null or a
     # given slot is blank for this domain - checking an empty one is
     # harmless (the Send handler below just appends nothing for it).
     # -----------------------------------------------------------------------
@@ -523,7 +524,7 @@ function Show-NotificationMailDialog {
     $chkInfo1.Location = New-Object System.Drawing.Point($INFO_CHK_X1, $INFO_CHK_Y1)
     $chkInfo1.Size     = New-Object System.Drawing.Size($INFO_CHK_W, 22)
     $chkInfo1.Font     = $F_UI
-    $chkInfo1.Checked  = $true
+    $chkInfo1.Checked  = $(if ($dd -and $dd.PSObject.Properties.Match('AdditionalInfo1Default').Count -gt 0 -and $null -ne $dd.AdditionalInfo1Default) { [string]$dd.AdditionalInfo1Default -eq 'True' } else { $true })
     $dlg.Controls.Add($chkInfo1)
 
     $chkInfo2          = New-Object System.Windows.Forms.CheckBox
@@ -531,7 +532,7 @@ function Show-NotificationMailDialog {
     $chkInfo2.Location = New-Object System.Drawing.Point($INFO_CHK_X2, $INFO_CHK_Y1)
     $chkInfo2.Size     = New-Object System.Drawing.Size($INFO_CHK_W, 22)
     $chkInfo2.Font     = $F_UI
-    $chkInfo2.Checked  = $false
+    $chkInfo2.Checked  = $(if ($dd -and $dd.PSObject.Properties.Match('AdditionalInfo2Default').Count -gt 0 -and $null -ne $dd.AdditionalInfo2Default) { [string]$dd.AdditionalInfo2Default -eq 'True' } else { $false })
     $dlg.Controls.Add($chkInfo2)
 
     $chkInfo3          = New-Object System.Windows.Forms.CheckBox
@@ -539,7 +540,7 @@ function Show-NotificationMailDialog {
     $chkInfo3.Location = New-Object System.Drawing.Point($INFO_CHK_X1, $INFO_CHK_Y2)
     $chkInfo3.Size     = New-Object System.Drawing.Size($INFO_CHK_W, 22)
     $chkInfo3.Font     = $F_UI
-    $chkInfo3.Checked  = $false
+    $chkInfo3.Checked  = $(if ($dd -and $dd.PSObject.Properties.Match('AdditionalInfo3Default').Count -gt 0 -and $null -ne $dd.AdditionalInfo3Default) { [string]$dd.AdditionalInfo3Default -eq 'True' } else { $false })
     $dlg.Controls.Add($chkInfo3)
 
     $chkInfo4          = New-Object System.Windows.Forms.CheckBox
@@ -547,7 +548,7 @@ function Show-NotificationMailDialog {
     $chkInfo4.Location = New-Object System.Drawing.Point($INFO_CHK_X2, $INFO_CHK_Y2)
     $chkInfo4.Size     = New-Object System.Drawing.Size($INFO_CHK_W, 22)
     $chkInfo4.Font     = $F_UI
-    $chkInfo4.Checked  = $false
+    $chkInfo4.Checked  = $(if ($dd -and $dd.PSObject.Properties.Match('AdditionalInfo4Default').Count -gt 0 -and $null -ne $dd.AdditionalInfo4Default) { [string]$dd.AdditionalInfo4Default -eq 'True' } else { $false })
     $dlg.Controls.Add($chkInfo4)
 
     # -----------------------------------------------------------------------

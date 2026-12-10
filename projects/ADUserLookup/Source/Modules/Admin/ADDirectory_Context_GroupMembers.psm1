@@ -287,6 +287,7 @@ function Show-GroupMembersDialog {
         # only when at least one member was actually removed. Non-fatal.
         if ($ok -gt 0 -and $showMailDlgFnM) {
             $details = [ordered]@{
+                'Group'       = $capturedGroupNm
                 'Removed'     = "$ok member(s)"
                 'Failed'      = "$fail"
                 'Admin'       = if ($capturedContextM -and $capturedContextM.AdminAccount) { $capturedContextM.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
@@ -409,6 +410,28 @@ function Show-GroupMembersDialog {
             # Refresh the main Directory tab's Groups pane for this user
             # (single targeted AD query, not a full requery).
             if ($readSelUserGrpFn) { & $readSelUserGrpFn -Sam $id }
+
+            # Admin tracking mail (To admin, no CC) - ADUserLookup 1.2.24.
+            # Adding a member here used to send nothing (removing did).
+            if ($showMailDlgFnM) {
+                $acctLbl = if ($userMap.ContainsKey($txt)) { $txt } else { $id }
+                $details = [ordered]@{
+                    'Group'     = $GroupName
+                    'Account'   = $acctLbl
+                    'Admin'     = if ($Context -and $Context.AdminAccount) { $Context.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
+                    'Domain'    = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
+                    'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
+                }
+                $bodyText = "$acctLbl was added to the group '$GroupName'."
+                & $showMailDlgFnM `
+                    -Context     $Context `
+                    -Sam         '' `
+                    -ActionTitle 'Group Member Added' `
+                    -Subject     "AD Add Group Member: $GroupName" `
+                    -Details     $details `
+                    -BodyText    $bodyText `
+                    -AdminOnly
+            }
         } catch {
             & $writeOpLogFn -Context $Context -Action 'ADD-GROUP-MEMBER' `
                 -Target $id -Result 'FAIL' -Detail $_.Exception.Message

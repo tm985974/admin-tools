@@ -260,6 +260,7 @@ function Show-DisableAccountDialog {
         if ($ok -gt 0 -and $showMailDlgFnD) {
             $disabledCsv = $disabledOk -join ', '
             $details = [ordered]@{
+                'Account(s)'  = ($disabledOk -join ', ')
                 'Admin'       = if ($Context -and $Context.AdminAccount) { $Context.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                 'Domain'      = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp'   = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')

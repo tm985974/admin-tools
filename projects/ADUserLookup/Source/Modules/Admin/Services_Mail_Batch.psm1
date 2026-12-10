@@ -69,7 +69,11 @@
 #             neither - admin's choice, per run, defaulting to Admin Only so
 #             no existing behavior changes unless the admin actively picks
 #             something else.
-# Changes   : v1.6.0 - individual recipient sends pass -NoCc (the admin is
+# Changes   : v1.2.24 (ADUserLookup) - modes renamed on screen and Single is
+#             the default: Single (Individual) = one email per user with the
+#             admin CC'd, password included; Split (Both) = user email without
+#             CC plus the admin summary (the v1.6.0 behaviour below).
+#             v1.6.0 - individual recipient sends pass -NoCc (the admin is
 #             no longer CC'd on emails carrying a password - the admin
 #             summary is their copy) and -Welcome when the recipient entry
 #             has Welcome = $true (new-account emails).
@@ -80,33 +84,29 @@ function New-MailModeSelector {
     <#
     .SYNOPSIS
         Builds a "Notification:" label plus 4 mutually-exclusive radio
-        buttons - Admin Only (summary) / Individual / Both / None - on
-        $Parent at ($X, $Y). Mutual exclusivity is WinForms' native behavior
-        for RadioButtons sharing an immediate parent container - no
-        GroupBox needed (this project doesn't use GroupBox).
-    .PARAMETER Parent
-        Control to add the label and radio buttons to.
-    .PARAMETER X
-        Left edge of the "Notification:" label.
-    .PARAMETER Y
-        Top edge of the whole row (label and all 4 radio buttons share this Y).
+        buttons on $Parent at ($X, $Y):
+            Single (CC me)    - one email to each user, the admin CC'd on it
+                                (the CC copy carries everything the user
+                                gets, a new password included). Default.
+            Split (user + me) - one email to each user (no CC) plus a
+                                separate admin summary without passwords.
+            Admin only        - the admin summary only.
+            None              - no email.
+        Internal mode names (Get-MailModeSelection) stay 'Individual' /
+        'Both' / 'AdminOnly' / 'None' so callers did not change.
     .PARAMETER DefaultMode
-        Which radio starts checked: 'AdminOnly' (default - matches every
-        existing caller's prior hardcoded behavior), 'Individual', 'Both',
-        or 'None'.
+        Which radio starts checked: 'Individual' (Single, the default),
+        'Both' (Split), 'AdminOnly' or 'None'.
     .OUTPUTS
-        PSCustomObject with the 4 RadioButton controls (RbAdminOnly /
-        RbIndividual / RbBoth / RbNone). Pass this to Get-MailModeSelection
-        at send time to read which one is checked. The row occupies
-        approximately 502px of horizontal space from $X (92px label + 410px
-        of radio buttons) - callers should reserve at least that much width.
+        PSCustomObject with RbAdminOnly / RbIndividual / RbBoth / RbNone.
+        The row is about 480px wide from $X (88px label + 390px buttons).
     #>
     param(
         [System.Windows.Forms.Control]$Parent,
         [int]$X,
         [int]$Y,
         [ValidateSet('AdminOnly', 'Individual', 'Both', 'None')]
-        [string]$DefaultMode = 'AdminOnly'
+        [string]$DefaultMode = 'Individual'
     )
 
     $F_UI = New-Object System.Drawing.Font('Segoe UI', 9)
@@ -122,39 +122,39 @@ function New-MailModeSelector {
 
     $rowX = $X + 90
 
-    $rbAdmin           = New-Object System.Windows.Forms.RadioButton
-    $rbAdmin.Text      = 'Admin Only (summary)'
-    $rbAdmin.Location  = New-Object System.Drawing.Point($rowX, $Y)
-    $rbAdmin.Size      = New-Object System.Drawing.Size(170, $RB_H)
-    $rbAdmin.Font      = $F_UI
-    $Parent.Controls.Add($rbAdmin)
-
     $rbIndiv           = New-Object System.Windows.Forms.RadioButton
-    $rbIndiv.Text      = 'Individual'
-    $rbIndiv.Location  = New-Object System.Drawing.Point(($rowX + 170), $Y)
-    $rbIndiv.Size      = New-Object System.Drawing.Size(90, $RB_H)
+    $rbIndiv.Text      = 'Single (CC me)'
+    $rbIndiv.Location  = New-Object System.Drawing.Point($rowX, $Y)
+    $rbIndiv.Size      = New-Object System.Drawing.Size(112, $RB_H)
     $rbIndiv.Font      = $F_UI
     $Parent.Controls.Add($rbIndiv)
 
     $rbBoth           = New-Object System.Windows.Forms.RadioButton
-    $rbBoth.Text      = 'Both'
-    $rbBoth.Location  = New-Object System.Drawing.Point(($rowX + 260), $Y)
-    $rbBoth.Size      = New-Object System.Drawing.Size(75, $RB_H)
+    $rbBoth.Text      = 'Split (user + me)'
+    $rbBoth.Location  = New-Object System.Drawing.Point(($rowX + 112), $Y)
+    $rbBoth.Size      = New-Object System.Drawing.Size(126, $RB_H)
     $rbBoth.Font      = $F_UI
     $Parent.Controls.Add($rbBoth)
 
+    $rbAdmin           = New-Object System.Windows.Forms.RadioButton
+    $rbAdmin.Text      = 'Admin only'
+    $rbAdmin.Location  = New-Object System.Drawing.Point(($rowX + 238), $Y)
+    $rbAdmin.Size      = New-Object System.Drawing.Size(92, $RB_H)
+    $rbAdmin.Font      = $F_UI
+    $Parent.Controls.Add($rbAdmin)
+
     $rbNone           = New-Object System.Windows.Forms.RadioButton
     $rbNone.Text      = 'None'
-    $rbNone.Location  = New-Object System.Drawing.Point(($rowX + 335), $Y)
-    $rbNone.Size      = New-Object System.Drawing.Size(75, $RB_H)
+    $rbNone.Location  = New-Object System.Drawing.Point(($rowX + 330), $Y)
+    $rbNone.Size      = New-Object System.Drawing.Size(60, $RB_H)
     $rbNone.Font      = $F_UI
     $Parent.Controls.Add($rbNone)
 
     switch ($DefaultMode) {
-        'Individual' { $rbIndiv.Checked = $true }
-        'Both'       { $rbBoth.Checked  = $true }
-        'None'       { $rbNone.Checked  = $true }
-        default      { $rbAdmin.Checked = $true }
+        'AdminOnly' { $rbAdmin.Checked = $true }
+        'Both'      { $rbBoth.Checked  = $true }
+        'None'      { $rbNone.Checked  = $true }
+        default     { $rbIndiv.Checked = $true }
     }
 
     return [PSCustomObject]@{
@@ -172,18 +172,17 @@ function Get-MailModeSelection {
     .SYNOPSIS
         Reads which of the 4 radio buttons on a New-MailModeSelector result
         is currently checked. Never throws - a $null or malformed Selector
-        falls back to 'AdminOnly' (the safe default), same as if the
-        selector had never been shown at all.
+        falls back to 'Individual' (Single - the default).
     .OUTPUTS
         [string] One of: 'AdminOnly', 'Individual', 'Both', 'None'.
     #>
     param([PSCustomObject]$Selector)
 
-    if (-not $Selector) { return 'AdminOnly' }
-    if ($Selector.PSObject.Properties.Name -contains 'RbIndividual' -and $Selector.RbIndividual -and $Selector.RbIndividual.Checked) { return 'Individual' }
+    if (-not $Selector) { return 'Individual' }
+    if ($Selector.PSObject.Properties.Name -contains 'RbAdminOnly'  -and $Selector.RbAdminOnly  -and $Selector.RbAdminOnly.Checked)  { return 'AdminOnly' }
     if ($Selector.PSObject.Properties.Name -contains 'RbBoth'       -and $Selector.RbBoth       -and $Selector.RbBoth.Checked)       { return 'Both' }
     if ($Selector.PSObject.Properties.Name -contains 'RbNone'       -and $Selector.RbNone       -and $Selector.RbNone.Checked)       { return 'None' }
-    return 'AdminOnly'
+    return 'Individual'
 }
 #endregion
 
@@ -194,12 +193,11 @@ function Send-ADBatchNotificationMail {
         Orchestrates a bulk action's notification mail according to $Mode:
             AdminOnly  - one summary popup to the admin only (unchanged
                          behavior from every existing bulk-action caller).
-            Individual - one popup per entry in -Recipients, addressed to
-                         that recipient (Show-NotificationMailDialog's
-                         normal -Sam mode - resolves that user's own mail
-                         attribute, CCs the admin, same as a single-item
-                         action already does today).
-            Both       - both of the above.
+            Individual - "Single": one popup per entry in -Recipients,
+                         addressed to that recipient with the admin CC'd
+                         (the admin's copy - password included).
+            Both       - "Split": the admin summary above plus one popup
+                         per recipient WITHOUT the admin CC'd.
             None       - nothing. No popups at all.
         Never throws - a missing Services.Mail.Dialog module, a $null
         Context, or an empty -Recipients list are all handled by simply
@@ -238,8 +236,8 @@ function Send-ADBatchNotificationMail {
             Welcome  [bool]   - optional (v1.6.0): new-account email, adds
                      the domain's welcome message (Show-NotificationMail
                      Dialog -Welcome).
-        Individual emails never CC the admin (v1.6.0, -NoCc) - the admin
-        summary above is the admin's copy, without the sensitive details.
+        Individual (Single) emails CC the admin; Both (Split) emails do not -
+        there the admin summary is the admin's copy, without passwords.
         Entries missing a Sam are skipped. Ignored if Mode is 'AdminOnly'
         or 'None'.
     #>
@@ -278,6 +276,9 @@ function Send-ADBatchNotificationMail {
             $recipBodyText = if ($r.PSObject.Properties.Name -contains 'BodyText' -and $r.BodyText) { $r.BodyText } else { '' }
             $recipWelcome  = ($r.PSObject.Properties.Name -contains 'Welcome' -and [bool]$r.Welcome)
 
+            # Single (Individual): the admin is CC'd on the user's own email -
+            # it is their copy, password included. Split (Both): no CC - the
+            # admin summary above is their copy, without passwords.
             Show-NotificationMailDialog `
                 -Context     $Context `
                 -Sam         $r.Sam `
@@ -285,7 +286,7 @@ function Send-ADBatchNotificationMail {
                 -Subject     $recipSubject `
                 -Details     $recipDetails `
                 -BodyText    $recipBodyText `
-                -NoCc `
+                -NoCc:($Mode -eq 'Both') `
                 -Welcome:$recipWelcome
         }
     }

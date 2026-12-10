@@ -2,6 +2,28 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.24 (2026-12-10)  Notification emails: account always shown, Single / Split modes
+  Fixed   : An email whose detail list had ONE line (Unlock, Add to Groups from the
+            Users list, the Bulk Onboard welcome) arrived without it - the account
+            the message called "listed above" was missing. The Send window showed
+            it, the sent email did not (Windows PowerShell 5.1 has no .Count on a
+            single object). The Bulk Ops "Add Users to Groups" email to each user
+            had no account at all.
+  Changed : Every email starts with what was changed - Account / Account(s) /
+            Group / Computer(s) - then a sentence that names it. Emails to the
+            user say "Your account (sam) has been ..." (unlocked, added to groups,
+            password reset, created).
+  Changed : Notification choice (Password Reset, Create User, Bulk Onboard, Add
+            Users to Groups): Single (CC me) - the default - one email to the user
+            with you CC'd, password included; Split (user + me) - the user's email
+            without CC plus your own summary without passwords (the old "Both");
+            Admin only; None.
+  Added   : Environment > Messages: "Ticked by default when sending" for each of
+            the four Additional Info messages (saved per environment; Info 1 ticked,
+            2-4 not, until you change it).
+  Added   : Group Members > Add sends an admin tracking email (removing already
+            did).
+
 v1.2.23 (2026-12-03)  Engine synced v1.2.0 -> v1.2.1: opt-in portable data
   Changed : AppTemplate engine v1.2.0 -> v1.2.1 (Update Template): 2 file(s) replaced, 0 added, 0 removed.
   Note    : template v1.2.1  Opt-in portable data folder beside the EXE (Config/AppOptions.json)

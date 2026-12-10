@@ -190,7 +190,7 @@ function Build-BulkTab {
     #    module now just omits the notification row instead of breaking
     #    every other control on the tab.
     if (Get-Command New-MailModeSelector -ErrorAction SilentlyContinue) {
-        $script:BulkMailModeSelector = New-MailModeSelector -Parent $pCtrl -X 6 -Y 64 -DefaultMode 'AdminOnly'
+        $script:BulkMailModeSelector = New-MailModeSelector -Parent $pCtrl -X 6 -Y 64 -DefaultMode 'Individual'
     } else {
         $script:BulkMailModeSelector = $null
         $lNoMailMode           = New-Object System.Windows.Forms.Label

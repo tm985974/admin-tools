@@ -259,6 +259,10 @@ function New-BlankDomainDefaults {
         AdditionalInfo2Html  = ''
         AdditionalInfo3Html  = ''
         AdditionalInfo4Html  = ''
+        AdditionalInfo1Default = $true      # ticked by default in the Send dialog (ADUserLookup 1.2.24)
+        AdditionalInfo2Default = $false
+        AdditionalInfo3Default = $false
+        AdditionalInfo4Default = $false
         NewAccountWelcome     = ''
         NewAccountWelcomeHtml = ''
         LogMaxKB             = 5120

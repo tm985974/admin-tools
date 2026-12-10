@@ -137,7 +137,7 @@ function Build-AddUsersToGroupsPage {
     #    Mail.Batch ever failed to load. Guarding it means a missing module
     #    just omits the notification row instead of breaking the page.
     if (Get-Command New-MailModeSelector -ErrorAction SilentlyContinue) {
-        $modeSelector = New-MailModeSelector -Parent $Tab -X $PAD -Y $RESULTS_LBL_Y -DefaultMode 'AdminOnly'
+        $modeSelector = New-MailModeSelector -Parent $Tab -X $PAD -Y $RESULTS_LBL_Y -DefaultMode 'Individual'
         $RESULTS_LBL_Y += 30
     } else {
         $modeSelector    = $null
@@ -259,6 +259,8 @@ function Build-AddUsersToGroupsPage {
         $mailMode = if ($getMailModeFn) { & $getMailModeFn $modeSelector } else { 'AdminOnly' }
         if ($ok -gt 0 -and $sendBatchMailFn -and $mailMode -ne 'None') {
             $details = [ordered]@{
+                'Account(s)' = "$($users.Count)"
+                'Group(s)'   = "$($groups.Count)"
                 'Admin'     = if ($capturedContext -and $capturedContext.AdminAccount) { $capturedContext.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                 'Domain'    = if ($capturedContext -and $capturedContext.Domain)       { $capturedContext.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
@@ -275,8 +277,9 @@ function Build-AddUsersToGroupsPage {
                 $uGroups = @($successByUser[$u])
                 if ($uGroups.Count -eq 0) { continue }
                 $recipDetails = [ordered]@{
+                    'Account' = $u
                 }
-                $recipBody = "Your Active Directory account was added to the following group(s):" + "`r`n`r`n" +
+                $recipBody = "Your account ($u) has been added to the following group(s):" + "`r`n`r`n" +
                              (($uGroups | ForEach-Object { "- $_" }) -join "`r`n")
                 [void]$recipients.Add([PSCustomObject]@{
                     Sam      = $u

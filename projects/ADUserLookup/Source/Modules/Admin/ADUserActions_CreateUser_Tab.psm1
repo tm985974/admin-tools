@@ -617,7 +617,7 @@ function Build-CreateUserPanel {
     $script:UANewMailMode = $null
     if (Get-Command New-MailModeSelector -ErrorAction SilentlyContinue) {
         $NOTIFY_Y = 480
-        $script:UANewMailMode = New-MailModeSelector -Parent $sec -X $L_LX -Y $NOTIFY_Y -DefaultMode 'Both'
+        $script:UANewMailMode = New-MailModeSelector -Parent $sec -X $L_LX -Y $NOTIFY_Y -DefaultMode 'Individual'
     }
 
     # =========================================================================

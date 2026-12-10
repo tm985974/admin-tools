@@ -112,6 +112,7 @@ function Invoke-DeleteComputers {
     # -- Admin tracking mail (To admin, no CC) - one summary per batch ------
     if ($ok -gt 0 -and (Get-Command Show-NotificationMailDialog -ErrorAction SilentlyContinue)) {
         $details = [ordered]@{
+            'Computer(s)' = ($deletedOk -join ', ')
             'Admin'     = if ($Context -and $Context.AdminAccount) { $Context.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
             'Domain'    = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
             'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')

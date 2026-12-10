@@ -113,13 +113,13 @@ function Show-SetExpiryDialog {
         if (-not $showMailDlgFnX) { return }
         $dispLbl = "$disp ($sam)"
         $details = [ordered]@{
+            'Account'   = $dispLbl
             'Admin'     = if ($Context -and $Context.AdminAccount) { $Context.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
             'Domain'    = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
             'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
         }
-        $bodyText = "$actionName was performed on the account below." + "`r`n`r`n" +
-                    "Account: $dispLbl" + "`r`n" +
-                    "Expiry:  $expiryText"
+        $bodyText = "$actionName was performed on $dispLbl." + "`r`n`r`n" +
+                    "Expiry: $expiryText"
         & $showMailDlgFnX `
             -Context     $Context `
             -Sam         '' `

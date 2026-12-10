@@ -307,6 +307,7 @@ function Show-EditContactsDialog {
             if ($showMailDlgFn) {
                 $dispLbl = "$disp ($Sam)"
                 $details = [ordered]@{
+                    'Account'   = $dispLbl
                     'Admin'     = if ($Context -and $Context.AdminAccount) { $Context.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                     'Domain'    = if ($Context -and $Context.Domain)       { $Context.Domain }       else { $env:USERDNSDOMAIN }
                     'Timestamp' = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')
@@ -315,9 +316,7 @@ function Show-EditContactsDialog {
                     $v = $changes[$_].New
                     if ($v) { "$_ = $v" } else { "$_ = (cleared)" }
                 }) -join "`r`n"
-                $bodyText = "The contact details below were updated on the account:" + "`r`n`r`n" +
-                            "Account: $dispLbl" + "`r`n`r`n" +
-                            "Changes:" + "`r`n" + $changeText
+                $bodyText = "The contact details of $dispLbl were updated:" + "`r`n`r`n" + $changeText
                 & $showMailDlgFn `
                     -Context     $Context `
                     -Sam         '' `

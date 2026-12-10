@@ -280,6 +280,7 @@ function Show-TimedRestartDialog {
         if ($result.OkCount -gt 0 -and $showMailDlgFn) {
             $scheduledOk = @($result.Results | Where-Object { $_.Success } | ForEach-Object { $_.Name })
             $details = [ordered]@{
+                'Computer(s)' = ($scheduledOk -join ', ')
                 'Admin'       = if ($capturedContext -and $capturedContext.AdminAccount) { $capturedContext.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
                 'Domain'      = if ($capturedContext -and $capturedContext.Domain)       { $capturedContext.Domain }       else { $env:USERDNSDOMAIN }
                 'Timestamp'   = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')

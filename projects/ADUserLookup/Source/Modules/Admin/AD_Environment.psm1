@@ -345,12 +345,31 @@ function New-ADMessagesPage {
         $h = [Math]::Max(520, $a.Height - 46 - 30 - 60)      # picker bar, sub-tab strip, note + margins
     }
     $note = Add-ADEnvHint -Parent $Page -Text 'Added to notification mail. New Account Welcome opens every new-account email ({FirstName}, {DisplayName}, {Username} are filled in); the four Additional Info messages can be chosen per mail. Pictures: 600 px wide / 200 KB each.' -Y 10 -X 12 -W $w -H 30
+    # Which Additional Info messages start ticked in the Send Notification
+    # dialog (ADUserLookup 1.2.24). Saved per environment as
+    # AdditionalInfo<N>Default; the checkbox text follows each slot's title.
+    $lDef = New-Object System.Windows.Forms.Label
+    $lDef.Text = 'Ticked by default when sending:'; $lDef.AutoSize = $true
+    $lDef.Location = New-Object System.Drawing.Point(12, 47)
+    $Page.Controls.Add($lDef)
+    $defChecks = @{}
+    foreach ($n in 1..4) {
+        $c = New-Object System.Windows.Forms.CheckBox
+        $c.Text = "Additional Info $n"; $c.AutoSize = $false
+        $c.Location = New-Object System.Drawing.Point((200 + ($n - 1) * 190), 44); $c.Size = New-Object System.Drawing.Size(186, 22)
+        $c.AutoEllipsis = $true
+        $Page.Controls.Add($c)
+        if (Get-Command Set-AppToolTip -ErrorAction SilentlyContinue) {
+            Set-AppToolTip -Control $c -Text "Ticked: Additional Info $n starts ticked in every Send Notification window for this environment (you can still untick it per mail). Saved with Save."
+        }
+        $defChecks[$n] = $c
+    }
     $panel = New-Object System.Windows.Forms.Panel
-    $panel.Location = New-Object System.Drawing.Point(12, 44); $panel.Size = New-Object System.Drawing.Size($w, $h)
+    $panel.Location = New-Object System.Drawing.Point(12, 74); $panel.Size = New-Object System.Drawing.Size($w, ($h - 30))
     $panel.BackColor = [System.Drawing.Color]::White; $panel.BorderStyle = 'FixedSingle'
     $Page.Controls.Add($panel)
 
-    $ed = New-AdditionalInfoEditor -Parent $panel -W ($w - 2) -H ($h - 2)
+    $ed = New-AdditionalInfoEditor -Parent $panel -W ($w - 2) -H ($h - 32)
     if (-not $ed) { return @{} }
     return @{
         Load = {
@@ -359,6 +378,11 @@ function New-ADMessagesPage {
             foreach ($p in @($d.PSObject.Properties.Name)) { if ($Record.Contains($p) -and $null -ne $Record[$p]) { $d.$p = $Record[$p] } }
             try { & $ed.RefreshLibrary } catch { }
             & $ed.Load $d
+            foreach ($n in 1..4) {
+                $t = ([string]$d."AdditionalInfo${n}Label").Trim()
+                $defChecks[$n].Text = $(if ($t) { "${n}: $t" } else { "Additional Info $n" })
+                $defChecks[$n].Checked = ([string]$d."AdditionalInfo${n}Default" -eq 'True')
+            }
         }.GetNewClosure()
         Collect = {
             param($Record)
@@ -366,6 +390,7 @@ function New-ADMessagesPage {
             $clean = Get-CleanDomainDefaults -Settings $raw        # 1.6.1 rules: titles, only referenced pictures
             $o = [ordered]@{}
             foreach ($k in @($raw.Keys)) { $o[$k] = $clean.$k }
+            foreach ($n in 1..4) { $o["AdditionalInfo${n}Default"] = [bool]$defChecks[$n].Checked }
             return $o
         }.GetNewClosure()
         # Titles + plain text + picture ids: the browser re-serializes the HTML
@@ -375,7 +400,8 @@ function New-ADMessagesPage {
             $raw = & $ed.Collect
             $parts = foreach ($k in @($raw.Keys | Where-Object { $_ -notlike '*Html' -and $_ -ne 'AdditionalInfoImages' } | Sort-Object)) { "$k=$(([string]$raw[$k]) -replace '\s+', ' ')" }
             $ids = if ($raw['AdditionalInfoImages']) { @($raw['AdditionalInfoImages'].Keys | Sort-Object) -join ',' } else { '' }
-            return (($parts -join '|') + '|img=' + $ids)
+            $defs = (@(foreach ($n in 1..4) { [int][bool]$defChecks[$n].Checked }) -join '')
+            return (($parts -join '|') + '|img=' + $ids + '|def=' + $defs)
         }.GetNewClosure()
     }
 }

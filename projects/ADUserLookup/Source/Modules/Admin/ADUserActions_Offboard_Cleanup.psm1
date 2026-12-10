@@ -257,6 +257,7 @@ function Invoke-Offboard {
         if ($doPwReset) { $stepsInline += 'Reset password' }
 
         $details = [ordered]@{
+            'Account(s)' = "$($rows.Count) ($okCount OK, $failCount with errors)"
             'Note'      = if ($note) { $note } else { '-' }
             'Admin'     = if ($ctx -and $ctx.AdminAccount) { $ctx.AdminAccount } else { "$env:USERDOMAIN\$env:USERNAME" }
             'Domain'    = if ($ctx -and $ctx.Domain)       { $ctx.Domain }       else { $env:USERDNSDOMAIN }
