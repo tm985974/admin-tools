@@ -30,6 +30,7 @@ projects/ADUserLookup/
   ADUserLookupDev.exe     developer build, no password - never hand it out   (not in git)
   ADUserLookupLite.exe    sealed build to hand out (user / admin password)    (not in git)
   Build-App.cmd           builds the two EXEs from Source/
+  Settings/               everything the tools save; built into both EXEs     (not in git)
   Source/                 AppHost.cs, _AppLauncher.ps1, AppIdentity.json, VERSION.txt,
                           CHANGELOG.txt, README.md, Config/, Modules/, Build-App.cs, ...
   Build/  Archive/  Update/   made on your PC by the builder / developer EXE (not in git)
@@ -46,10 +47,15 @@ app (update zips, archives, `TEMPLATE_FILES.txt`) paths are relative to `Source/
 | Source (current) | this repo, `main` |
 | Every past version | git history; tags like `ADUserLookup/v1.2.17`, `template/v1.0.23` |
 | Developer EXE, Lite EXE, `Archive\`, `Update\` | on your machine only (ignored by git) |
+| Settings (environments, word lists, library ...) | each tool's `Settings\` folder beside its EXEs - built into both EXEs at every build; on your machine only (ignored by git) |
 | Sealed distributable | `<Name>Lite.exe`, made by `Build-App.cmd` or **Build Lite** (asks for the passwords); attach to a GitHub Release if you want a copy here |
 
 Never commit or upload a developer EXE: it contains the source. Never put the sealed
 passwords in the repo.
+
+**Copying a tool to another computer:** `<Name>Lite.exe` alone carries the settings
+that were in its `Settings\` folder when it was built; copy the `Settings\` folder
+along to bring changes made since. Nothing is kept in AppData.
 
 ## Everyday work on a project
 

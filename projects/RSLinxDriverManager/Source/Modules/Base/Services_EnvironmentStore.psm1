@@ -3,24 +3,20 @@
 # The saved environments: one record per environment, holding EVERY setting of
 # that environment (General + whatever pages the project adds).
 #
-# ONE file per EXE ($App.EnvironmentStorePath), template 1.2:
-#   Developer build  Source\Config\Environments.json  - the project's own file:
-#                    edited here, committed to git, built into the Lite EXE.
-#   Lite EXE         <LocalAppData>\<app>\Settings\Environments.json - what an
-#                    admin saves on this machine, over the built-in set.
+# ONE file (template 1.3): <EXE folder>\Settings\Environments.json
+# ($App.EnvironmentStorePath) - the same for the Dev and the Lite EXE.
 #   {
 #     "ActiveDefault": "<Name>",
 #     "Environments":  [ { "Name": "...", "Label": "...", "SharedPath": "...", ... }, ... ],
-#     "Removed":       [ "<Name of an embedded environment deleted on purpose>" ],
+#     "Removed":       [ "<Name of a built-in environment deleted on purpose>" ],
 #     ...              (other top-level keys are kept, e.g. one-time import markers)
 #   }
 #
-# Lite EXE: created the first time an admin saves. Until then - and for any
-# built-in environment not in it - the built-in set is used ("Removed" lists the
-# built-in ones deleted on purpose). The host (AppHost.cs) merges the two the same
-# way. Per machine on purpose: the store decides the data root, so it cannot live
-# on the shared path. Developer build ($App.EnvironmentsAreSource): the file IS the
-# set - nothing is merged, nothing is copied anywhere else.
+# Building seals this file into both EXEs as their built-in set. At run time
+# the file wins; environments it does not have (unless listed under "Removed")
+# and fields it does not have yet come from the built-in copy, which the host
+# writes to $App.BuiltInDir every start. With no file at all, the built-in set
+# is used as it is.
 #
 #   Read-AppEnvironmentStore    -App           -> @{ ActiveDefault; Environments (ArrayList of [ordered]); Removed (ArrayList); Extra ([ordered]); Exists }
 #   Write-AppEnvironmentStore   -App -Store    -> saves, keeps Environments.json.bak, reloads the host
@@ -92,20 +88,24 @@ function Read-AppEnvironmentStore {
         }
     }
 
-    # Lite EXE: add the built-in set (the host mirrors it to <LocalAppData>\Config
-    # each launch). Developer build: the store is the project's file - nothing to add.
-    if ($App.EnvironmentsAreSource -and $store.Exists) { return $store }
+    # Add the built-in set (the host copies it to <Settings>\Built-in each start):
+    # environments the file does not have, and fields an environment in the file
+    # does not have yet. Same rule for the Dev and the Lite EXE (template 1.3).
     $emb = $null
-    try { $emb = Read-EnvJsonFile -Path (Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'Environments.json') } catch { }
+    try { $emb = Read-EnvJsonFile -Path (Join-Path ([string]$App.BuiltInDir) 'Environments.json') } catch { }
     if ($emb) {
         if (-not $store.ActiveDefault -and $emb.ActiveDefault) { $store.ActiveDefault = [string]$emb.ActiveDefault }
         foreach ($e in @($emb.Environments)) {
             if (-not $e -or -not $e.Name) { continue }
             $n = [string]$e.Name
+            $mine = $null
+            foreach ($r in $store.Environments) { if ([string]$r['Name'] -ieq $n) { $mine = $r; break } }
+            if ($mine) {
+                foreach ($p in $e.PSObject.Properties) { if (-not $mine.Contains($p.Name)) { $mine[$p.Name] = $p.Value } }
+                continue
+            }
             if ($store.Removed -contains $n) { continue }
-            $have = $false
-            foreach ($r in $store.Environments) { if ([string]$r['Name'] -ieq $n) { $have = $true; break } }
-            if (-not $have) { [void]$store.Environments.Add((ConvertTo-EnvRecord $e)) }
+            [void]$store.Environments.Add((ConvertTo-EnvRecord $e))
         }
     }
     return $store
@@ -122,7 +122,7 @@ function Write-AppEnvironmentStore {
     $root = [ordered]@{}
     $root['ActiveDefault'] = [string]$Store.ActiveDefault
     $root['Environments']  = [object[]]$Store.Environments.ToArray()
-    if (-not $App.EnvironmentsAreSource) { $root['Removed'] = [object[]]$Store.Removed.ToArray() }
+    $root['Removed'] = [object[]]$Store.Removed.ToArray()
     foreach ($k in @($Store.Extra.Keys)) { if (-not $root.Contains($k)) { $root[$k] = $Store.Extra[$k] } }
     $text = ConvertTo-Json -InputObject $root -Depth 20
 
@@ -193,7 +193,7 @@ function Remove-AppEnvironmentRecord {
     $keep = New-Object System.Collections.ArrayList
     foreach ($r in $store.Environments) { if ([string]$r['Name'] -ine $Name) { [void]$keep.Add($r) } }
     $store.Environments = $keep
-    if (-not $App.EnvironmentsAreSource -and -not ($store.Removed -contains $Name)) { [void]$store.Removed.Add($Name) }
+    if (-not ($store.Removed -contains $Name)) { [void]$store.Removed.Add($Name) }
     if ($store.ActiveDefault -ieq $Name) { $store.ActiveDefault = [string]$keep[0]['Name'] }
     Write-AppEnvironmentStore -App $App -Store $store
 }

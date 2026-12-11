@@ -25,21 +25,25 @@ since the previous run.
 
 ## Data that travels
 
-`Config\AppOptions.json` sets `"PortableData": true` (template 1.2.1), so everything
-lives in `OpsTrainerData\` beside the EXE. If that folder cannot be written, the
-app uses `%LOCALAPPDATA%\OpsTrainerData` and says so.
+Everything lives in the `Settings\` folder beside the EXE (template 1.3), like every
+tool in the repo. Copy the EXE together with that folder and all your data comes
+along. If the folder cannot be written, the app runs on its built-in settings and
+says so.
 
 ```
-OpsTrainerData\
+Settings\
+  Environments.json, ...             settings (built into the EXEs at the next build)
   Training\Progress\<domain>.json    Status / Last done / Notes per task
   Training\Answers\<domain>.json     answers (Source: Discovered | Manual, Evidence)
   Training\Settings\<domain>.json    discovery settings (site code, vCenters ...)
   Training\Notes\<domain>.json       your journal notes per technology
   Training\MyTasks.json              your tasks and edits of shipped ones
   Discovery\<domain>\<AD|SCCM|Citrix|vCenter>\<yyyyMMdd_HHmm>\   CSVs, text output, run.log, run.json
-  Scripts\  Packs\                   saved scripts, packs you made
-  Settings\  Logs\  Config\          engine (environments of the Lite EXE, logs, config mirror)
+  Scripts\  Packs\  Logs\  Built-in\
 ```
+
+Sub folders are never built into an EXE (discovery output holds account names and
+IPs); they travel by copying the folder or with packs.
 
 **Packs** (`.opspack`): one file, AES-256-CBC + HMAC-SHA256 (encrypt-then-MAC), key
 from the passphrase with PBKDF2 (200,000 rounds). The passphrase is typed each time
@@ -67,7 +71,7 @@ default beside the script, and `-Credential` for vCenter.
 - Windows PowerShell 5.1; no modules beyond RSAT, the CM console module, the Citrix
   SDK and PowerCLI.
 - Discovery output holds account names, IPs and host names: it stays in the data
-  folder and in packs you make. `OpsTrainerData\` is ignored by git.
+  folder and in packs you make. `Settings\` is ignored by git.
 
 ## Engine (AppTemplate)
 

@@ -39,7 +39,7 @@ function Get-SiteCodeTable {
     param([Parameter(Mandatory)] $App, [switch]$Defaults)
     $paths = @()
     if (-not $Defaults) { $paths += (Get-SiteCodePath -App $App) }
-    $paths += (Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'SiteCodes.json')
+    $paths += (Join-Path ([string]$App.BuiltInDir) 'SiteCodes.json')
     foreach ($p in $paths) {
         if (-not (Test-Path -LiteralPath $p)) { continue }
         try {

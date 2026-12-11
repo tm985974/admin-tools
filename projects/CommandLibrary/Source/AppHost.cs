@@ -102,8 +102,10 @@ namespace AppTemplate
         internal MainForm Owner;
 
         public string ExePath        { get; internal set; }
-        public string LocalAppData   { get; internal set; }   // the app's local folder: %LOCALAPPDATA%\<AppDataFolder>, or the portable folder
-        public bool   PortableData   { get; internal set; }   // true: LocalAppData is <EXE folder>\<AppDataFolder> (Config/AppOptions.json)
+        public string LocalAppData   { get; internal set; }   // the app's ONE local folder: <EXE folder>\Settings (template 1.3; %TEMP% fallback)
+        public string SettingsDir    { get { return LocalAppData; } }   // same folder, clearer name
+        public string BuiltInDir     { get; internal set; }   // <Settings>\Built-in: read-only copy of the settings built into this EXE (rewritten each start)
+        public bool   PortableData   { get; internal set; }   // true: the Settings folder beside the EXE is in use (false: %TEMP% fallback)
         public string DataRoot       { get; internal set; }
         public string DataRootStatus { get; internal set; }  // Network | LocalFallback | LocalOnly
         public string Version        { get; internal set; }
@@ -139,9 +141,9 @@ namespace AppTemplate
             return false;
         }
         // The ONE file the environments are saved in (Environment tab: New / Save /
-        // Delete). Developer build: Source\Config\Environments.json - the set that
-        // is built into the Lite EXE. Lite EXE (admin password): per machine, in
-        // <LocalAppData>\<app>\Settings\Environments.json, over the built-in set.
+        // Delete): <EXE folder>\Settings\Environments.json - the same for the Dev and
+        // the Lite EXE (template 1.3). Building seals it into both EXEs; environments
+        // missing from the file come from the EXE's built-in copy.
         // PowerShell writes it, then calls ReloadEnvironments().
         public string EnvironmentStorePath { get { return MainForm.EnvironmentStorePath(); } }
         public bool   EnvironmentsAreSource { get { return MainForm.EnvironmentsAreSource; } }
@@ -332,7 +334,8 @@ namespace AppTemplate
     //  Project identity -- AppIdentity.json (project-owned, source root)
     //     { "AppName": "...", "ExeName": "...", "AppDataFolder": "..." }
     //  AppName = window title, dialogs, EXE product name; ExeName = <ExeName>Dev.exe / <ExeName>Lite.exe
-    //  and the archive / Extract names; AppDataFolder = %LOCALAPPDATA%\<folder>.
+    //  and the archive / Extract names; AppDataFolder = the folder name used on a
+    //  shared path (and for the %TEMP% fallback). Settings live in <EXE folder>\Settings.
     //  This file has no project-specific lines, so it is byte-identical in
     //  every project. Read from the plain AppIdentity.json resource (builds made
     //  by Build-App.exe, Update, Build Lite since template 1.0.17), else from
@@ -660,16 +663,13 @@ namespace AppTemplate
         // ---------------- startup resolution ----------------
         void ResolveStartup()
         {
-            ApplyAppOptions(_runFiles);
             _localRoot = GetLocalAppDataRoot();
             try { if (!Directory.Exists(_localRoot)) Directory.CreateDirectory(_localRoot); } catch { }
 
             _diagnostics = ReadDiagnostics(_runFiles);
-#if !SEALED
-            MoveStrayEnvironments();
-#endif
+            CopyOldSettings();
             LoadEnvironments(_runFiles);
-            WriteConfigMirror(_runFiles, _localRoot);
+            string builtIn = WriteBuiltInMirror(_runFiles, _localRoot);
 
             _activeName = ReadActivePick();
             if (!_environments.Any(en => NameOf(en) == _activeName)) _activeName = DefaultEnvName();
@@ -680,7 +680,7 @@ namespace AppTemplate
             _ctx = new AppContext
             {
                 Owner = this,
-                ExePath = Application.ExecutablePath, LocalAppData = _localRoot, PortableData = (_portableRoot != null),
+                ExePath = Application.ExecutablePath, LocalAppData = _localRoot, BuiltInDir = builtIn, PortableData = (_settingsNote == null),
                 Version = _version, TemplateVersion = _templateVersion, Tier = _tier, Diagnostics = _diagnostics,
                 CanEditDefaults = (_tier != "User"), Theme = _theme     // admin password + developer build edit environments
             };
@@ -688,14 +688,12 @@ namespace AppTemplate
             _ctx.Log("INFO", "Startup", "Launched tier=" + _tier + " v" + _version + " template=" + (_templateVersion == "" ? "unknown" : _templateVersion) +
                                         " env='" + _activeName + "' root=" + _dataRootStatus);
             _ctx.Log("INFO", "Startup", "System: " + SystemFacts.Line());
-            if (_portableRoot != null) _ctx.Log("INFO", "Startup", "Portable data: " + _portableRoot);
-            if (_portableNote != null) _ctx.Log("WARN", "Startup", _portableNote);
+            _ctx.Log("INFO", "Startup", "Settings folder: " + _localRoot);
+            if (_settingsNote != null) _ctx.Log("WARN", "Startup", _settingsNote);
+            if (_migrateNote != null) _ctx.Log("INFO", "Settings", _migrateNote);
             if (!ProjectIdentity.Ok)
                 _ctx.Log("WARN", "Identity", ProjectIdentity.FileName + " " + ProjectIdentity.Source +
-                         " - running as '" + AppName + "' (AppData folder " + AppDataFolder + "). Add " + ProjectIdentity.FileName + " to the project root and rebuild.");
-#if !SEALED
-            if (_strayEnvNote != null) _ctx.Log("INFO", "Environment", _strayEnvNote);
-#endif
+                         " - running as '" + AppName + "' (data folder name " + AppDataFolder + "). Add " + ProjectIdentity.FileName + " to the project root and rebuild.");
 
             BuildTabs();
 #if !SEALED
@@ -733,7 +731,7 @@ namespace AppTemplate
             if (_statusLabel != null)
                 _statusLabel.Text = "Environment: " + LabelOf(env) + "    Data: " +
                     (_dataRootStatus == "Network"       ? "shared (" + _ctx.SharedPath + ")" :
-                     _dataRootStatus == "LocalFallback" ? "local fallback (share unreachable)" : (_portableRoot != null ? "portable (beside the EXE)" : "local")) +
+                     _dataRootStatus == "LocalFallback" ? "Settings folder (share unreachable)" : (_settingsNote == null ? "Settings folder" : "temporary (Settings folder read-only)")) +
                     "    v" + _version + TemplateLabel() + "    [" + _tier + "]";
         }
 
@@ -770,33 +768,6 @@ namespace AppTemplate
             return Directory.Exists(src) ? src : exeDir;
         }
 
-#if !SEALED
-        // Template 1.1.x saved the developer's environments to Config\Environments.json
-        // BESIDE the EXE (a path from before the Source\ folder), where nothing read
-        // them. From 1.2 the developer build saves straight into Source\Config. On the
-        // first start, a leftover file there is moved into Source\Config (the file it
-        // replaces is kept as Environments.json.bak) and the empty folder removed.
-        string _strayEnvNote;
-        void MoveStrayEnvironments()
-        {
-            try
-            {
-                if (SourceDir().Equals(ExeDir(), StringComparison.OrdinalIgnoreCase)) return;   // pre-1.1 flat folder: same place
-                string strayDir = Path.Combine(ExeDir(), "Config"), stray = Path.Combine(strayDir, "Environments.json");
-                if (!File.Exists(stray)) return;
-                string dest = EnvironmentStorePath();
-                Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                if (File.Exists(dest)) File.Copy(dest, dest + ".bak", true);
-                File.Copy(stray, dest, true);
-                File.Delete(stray);
-                if (Directory.GetFileSystemEntries(strayDir).Length == 0) Directory.Delete(strayDir);
-                _runFiles["Config/Environments.json"] = File.ReadAllText(dest, Encoding.UTF8);
-                _strayEnvNote = "Moved the environments saved beside the EXE (" + stray + ") into " + dest +
-                                " (the previous file is " + Path.GetFileName(dest) + ".bak). Commit it to keep them.";
-            }
-            catch (Exception ex) { _strayEnvNote = "Could not move " + Path.Combine(ExeDir(), "Config", "Environments.json") + " into Source\\Config: " + ex.Message; }
-        }
-#endif
 
         // ---------------- PowerShell-built tabs ----------------
         void BuildTabs()
@@ -1017,34 +988,149 @@ namespace AppTemplate
             return ok;
         }
 
-        // Portable data (template 1.2.1, opt-in per project): Config/AppOptions.json with
-        //   { "PortableData": true }
-        // keeps everything this app saves on a machine - environments, settings, logs,
-        // the picked environment - in <EXE folder>\<AppDataFolder> instead of
-        // %LOCALAPPDATA%\<AppDataFolder>, so copying the EXE with that folder carries it.
-        // Used only when that folder can be written; otherwise %LOCALAPPDATA% (logged).
-        static string _portableRoot, _portableNote;
-        static void ApplyAppOptions(Dictionary<string, string> files)
-        {
-            _portableRoot = null; _portableNote = null;
-            try
-            {
-                string json;
-                if (files == null || !files.TryGetValue("Config/AppOptions.json", out json)) return;
-                var o = new JavaScriptSerializer().DeserializeObject(json) as Dictionary<string, object>;
-                if (o == null || !o.ContainsKey("PortableData") || !Convert.ToBoolean(o["PortableData"])) return;
-                string root = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), AppDataFolder);
-                if (ProbeWritable(root, 1500)) _portableRoot = root;
-                else _portableNote = "Portable data folder " + root + " cannot be written - using " +
-                                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder) + " on this machine.";
-            }
-            catch (Exception ex) { _portableNote = "Config/AppOptions.json could not be read: " + ex.Message; }
-        }
+        // ---- The Settings folder (template 1.3) --------------------------------
+        // Everything this app saves - environments, module settings, the picked
+        // environment and, unless the environment's shared path is reachable, the
+        // logs - lives in ONE folder beside the EXE: <EXE folder>\Settings. The Dev
+        // and Lite EXEs in one project folder share it. Building (Build-App.cmd /
+        // Build Lite) seals its top-level files into both EXEs as their built-in
+        // settings ("Settings/<name>"); at run time a file in the folder wins,
+        // otherwise the built-in copy is used. No AppData. If the folder cannot be
+        // written (a read-only share), the app runs on its built-in settings and
+        // keeps this session's changes in %TEMP%\<AppDataFolder>.
+        internal const string SettingsFolderName = "Settings";
+        internal const string BuiltInFolderName  = "Built-in";
+        static string _settingsRoot, _settingsNote;
+        internal static string SettingsFolderPath() { return Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), SettingsFolderName); }
 
         static string GetLocalAppDataRoot()
         {
-            if (_portableRoot != null) return _portableRoot;
-            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder);
+            if (_settingsRoot != null) return _settingsRoot;
+            string root = SettingsFolderPath();
+            if (ProbeWritable(root, 1500)) _settingsRoot = root;
+            else
+            {
+                _settingsRoot = Path.Combine(Path.GetTempPath(), AppDataFolder);
+                _settingsNote = "The Settings folder " + root + " cannot be written - running on the built-in settings; this session's changes go to " + _settingsRoot + ".";
+            }
+            return _settingsRoot;
+        }
+
+        // Top-level files of the Settings folder that are built into the EXEs. Never:
+        // hidden/marker files, backups, sub folders (Logs, Built-in, data) and
+        // PasswordSlots.json (PDubPaste - DPAPI-encrypted for one Windows user on one
+        // PC, so useless anywhere else and never sealed into an EXE).
+        internal static bool IsBuildableSetting(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName) || fileName.StartsWith(".")) return false;
+            string ext = Path.GetExtension(fileName).ToLowerInvariant();
+            if (ext != ".json" && ext != ".csv" && ext != ".txt") return false;
+            if (fileName.Equals("PasswordSlots.json", StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
+
+        // Developer build / Build Lite: the live Settings folder as the built-in set.
+        internal static void OverlayLooseSettings(Dictionary<string, string> files)
+        {
+            try
+            {
+                string dir = SettingsFolderPath();
+                if (!Directory.Exists(dir)) return;
+                foreach (var f in Directory.GetFiles(dir))
+                    if (IsBuildableSetting(Path.GetFileName(f)))
+                        files["Settings/" + Path.GetFileName(f)] = File.ReadAllText(f, Encoding.UTF8);
+            }
+            catch { }
+        }
+
+        // One time per EXE kind: copy what template 1.2 kept elsewhere into the
+        // Settings folder - %LOCALAPPDATA%\<AppDataFolder>\Settings, a portable
+        // <EXE folder>\<AppDataFolder> (Ops Trainer's data) and, for the developer
+        // build, Source\Config\Environments.json. Only fills what the Settings
+        // folder does not have yet; environments are added by name. The old copies
+        // are left where they are (backups).
+        string _migrateNote;
+        void CopyOldSettings()
+        {
+            if (_settingsNote != null) return;
+            string marker = Path.Combine(_localRoot, ".copied-1.2-" + (_tier == "Developer" ? "dev" : "lite"));
+            if (File.Exists(marker)) return;
+            var done = new List<string>();
+            try
+            {
+                string appData  = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder);
+                string portable = Path.Combine(ExeDir(), AppDataFolder);
+                var envSources = new List<string>();
+#if !SEALED
+                envSources.Add(Path.Combine(SourceDir(), "Config", "Environments.json"));
+#endif
+                envSources.Add(Path.Combine(portable, "Settings", "Environments.json"));
+                envSources.Add(Path.Combine(appData, "Settings", "Environments.json"));
+                foreach (var e in envSources) if (MergeEnvironmentFile(e, Path.Combine(_localRoot, "Environments.json"))) done.Add("environments from " + e);
+
+                foreach (var root in new[] { portable, appData })
+                {
+                    if (!Directory.Exists(root)) continue;
+                    string set = Path.Combine(root, "Settings");
+                    if (Directory.Exists(set))
+                        foreach (var f in Directory.GetFiles(set))
+                        {
+                            string n = Path.GetFileName(f);
+                            if (n.Equals("Environments.json", StringComparison.OrdinalIgnoreCase) || n.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)) continue;
+                            string dest = Path.Combine(_localRoot, n);
+                            if (!File.Exists(dest)) { File.Copy(f, dest); done.Add(n); }
+                        }
+                    string act = Path.Combine(root, "active.env");
+                    if (File.Exists(act) && !File.Exists(Path.Combine(_localRoot, "active.env"))) File.Copy(act, Path.Combine(_localRoot, "active.env"));
+                    // data folders of a portable app (Ops Trainer: Training, Discovery, Scripts, Packs)
+                    if (root == portable)
+                        foreach (var d in Directory.GetDirectories(root))
+                        {
+                            string n = Path.GetFileName(d);
+                            if (new[] { "Settings", "Config", "Logs", "Extract", "Update" }.Any(x => x.Equals(n, StringComparison.OrdinalIgnoreCase))) continue;
+                            int c = CopyTreeMissing(d, Path.Combine(_localRoot, n));
+                            if (c > 0) done.Add(n + " (" + c + " file(s))");
+                        }
+                }
+                File.WriteAllText(marker, "Copied from the template 1.2 locations on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + ": " + (done.Count > 0 ? string.Join("; ", done.ToArray()) : "nothing to copy"), new UTF8Encoding(false));
+                if (done.Count > 0) _migrateNote = "Copied into the Settings folder (old copies left in place): " + string.Join("; ", done.ToArray());
+            }
+            catch (Exception ex) { _migrateNote = "Copying the old settings into " + _localRoot + " failed: " + ex.Message; }
+        }
+
+        static int CopyTreeMissing(string from, string to)
+        {
+            int n = 0;
+            foreach (var f in Directory.GetFiles(from, "*", SearchOption.AllDirectories))
+            {
+                string dest = Path.Combine(to, f.Substring(from.Length).TrimStart('\\', '/'));
+                if (File.Exists(dest)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                File.Copy(f, dest); n++;
+            }
+            return n;
+        }
+
+        // Adds the environments of 'from' that 'to' does not have (by name). Copies
+        // the whole file when 'to' does not exist. True when something was added.
+        static bool MergeEnvironmentFile(string from, string to)
+        {
+            if (!File.Exists(from)) return false;
+            if (!File.Exists(to)) { File.Copy(from, to); return true; }
+            var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+            var src = js.DeserializeObject(File.ReadAllText(from, Encoding.UTF8)) as Dictionary<string, object>;
+            var dst = js.DeserializeObject(File.ReadAllText(to, Encoding.UTF8)) as Dictionary<string, object>;
+            if (src == null || dst == null) return false;
+            var have = new List<object>(dst.ContainsKey("Environments") && dst["Environments"] is object[] ? (object[])dst["Environments"] : new object[0]);
+            var names = new HashSet<string>(have.OfType<Dictionary<string, object>>().Select(NameOf), StringComparer.OrdinalIgnoreCase);
+            bool added = false;
+            if (src.ContainsKey("Environments") && src["Environments"] is object[])
+                foreach (var e in ((object[])src["Environments"]).OfType<Dictionary<string, object>>())
+                    if (!string.IsNullOrEmpty(NameOf(e)) && names.Add(NameOf(e))) { have.Add(e); added = true; }
+            if (!added) return false;
+            dst["Environments"] = have.ToArray();
+            File.WriteAllText(to, IndentJson(js.Serialize(dst)), new UTF8Encoding(false));
+            return true;
         }
 
         string ReadActivePick()
@@ -1059,28 +1145,20 @@ namespace AppTemplate
             try { File.WriteAllText(Path.Combine(_localRoot, "active.env"), name ?? "", new UTF8Encoding(false)); } catch { }
         }
 
-        // Environments are saved in ONE file per EXE (template 1.2):
-        //   Developer build: Source\Config\Environments.json - the project's own file,
-        //     edited on the Environment tab, committed to git, built into the Lite EXE.
-        //   Lite EXE: the built-in set, plus what an admin saves on this machine in
-        //     <LocalAppData>\<app>\Settings\Environments.json (a sealed EXE cannot
-        //     change itself). Built-in environments missing from that file are added -
-        //     unless it lists them under "Removed" (deleted on purpose).
+        // Environments are saved in ONE file (template 1.3): <EXE folder>\Settings\
+        // Environments.json, for the Dev and the Lite EXE alike. The built-in set is
+        // what was in that file when the EXE was built ("Settings/Environments.json"),
+        // else the project's starting set (Config/Environments.json). Built-in
+        // environments missing from the file are added - unless it lists them under
+        // "Removed" - and fields an environment in the file does not have yet (a newer
+        // EXE added them) come from its built-in copy.
         // MaxJsonLength is raised: message pictures make the file larger than the
         // serializer's 2 MB default, which would otherwise silently drop every environment.
-#if SEALED
-        internal const bool EnvironmentsAreSource = false;
+        internal const bool EnvironmentsAreSource = false;   // kept for module code; 1.3: one rule for Dev and Lite
         internal static string EnvironmentStorePath()
         {
-            return Path.Combine(GetLocalAppDataRoot(), "Settings", "Environments.json");
+            return Path.Combine(GetLocalAppDataRoot(), "Environments.json");
         }
-#else
-        internal const bool EnvironmentsAreSource = true;
-        internal static string EnvironmentStorePath()
-        {
-            return Path.Combine(SourceDir(), "Config", "Environments.json");
-        }
-#endif
 
         void LoadEnvironments(Dictionary<string, string> files)
         {
@@ -1088,8 +1166,9 @@ namespace AppTemplate
             var js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
             var embedded = new List<Dictionary<string, object>>();
             string embDefault = null;
-            try { if (files.ContainsKey("Config/Environments.json")) ParseEnvironmentList(js, files["Config/Environments.json"], embedded, out embDefault, null); }
-            catch (Exception ex) { LogEarly("ERROR", "Embedded Config/Environments.json could not be read: " + ex.Message); }
+            string embKey = files.ContainsKey("Settings/Environments.json") ? "Settings/Environments.json" : "Config/Environments.json";
+            try { if (files.ContainsKey(embKey)) ParseEnvironmentList(js, files[embKey], embedded, out embDefault, null); }
+            catch (Exception ex) { LogEarly("ERROR", "Built-in " + embKey + " could not be read: " + ex.Message); }
 
             var removed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             bool haveStore = false;
@@ -1109,11 +1188,16 @@ namespace AppTemplate
                 LogEarly("ERROR", "Environment store " + store + " could not be read (using the embedded set): " + ex.Message);
             }
             if (!haveStore) { _environments.AddRange(embedded); _activeDefault = embDefault; return; }
-            if (EnvironmentsAreSource) return;            // developer build: the store IS the project's file
             foreach (var e in embedded)
             {
                 string n = NameOf(e);
-                if (removed.Contains(n) || _environments.Any(x => string.Equals(NameOf(x), n, StringComparison.OrdinalIgnoreCase))) continue;
+                var mine = _environments.FirstOrDefault(x => string.Equals(NameOf(x), n, StringComparison.OrdinalIgnoreCase));
+                if (mine != null)
+                {
+                    foreach (var kv in e) if (!mine.ContainsKey(kv.Key)) mine[kv.Key] = kv.Value;   // fields a newer EXE added
+                    continue;
+                }
+                if (removed.Contains(n)) continue;
                 _environments.Add(e);
             }
             if (string.IsNullOrEmpty(_activeDefault)) _activeDefault = embDefault;
@@ -1190,20 +1274,32 @@ namespace AppTemplate
             return "";
         }
 
-        static void WriteConfigMirror(Dictionary<string, string> files, string root)
+        // <Settings>\Built-in: a read-only copy of the settings built into this EXE -
+        // the project's Config\*.json with the Settings files sealed at build time on
+        // top. Rewritten on every start; never built back in (it is a sub folder).
+        // Modules read shipped defaults from here ($App.BuiltInDir).
+        static string WriteBuiltInMirror(Dictionary<string, string> files, string root)
         {
+            string dir = Path.Combine(root, BuiltInFolderName);
             try
             {
-                Directory.CreateDirectory(Path.Combine(root, "Config"));
-                foreach (var kv in files)
-                    if (kv.Key.StartsWith("Config/", StringComparison.OrdinalIgnoreCase) && kv.Key.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                Directory.CreateDirectory(dir);
+                foreach (var f in Directory.GetFiles(dir)) { try { File.Delete(f); } catch { } }
+                foreach (var pass in new[] { "Config/", "Settings/" })
+                    foreach (var kv in files)
                     {
-                        string dest = Path.Combine(root, kv.Key.Replace('/', Path.DirectorySeparatorChar));
-                        Directory.CreateDirectory(Path.GetDirectoryName(dest));
-                        File.WriteAllText(dest, kv.Value, new UTF8Encoding(false));
+                        if (!kv.Key.StartsWith(pass, StringComparison.OrdinalIgnoreCase)) continue;
+                        string name = kv.Key.Substring(pass.Length);
+                        if (name.IndexOf('/') >= 0) continue;
+                        if (pass == "Config/" && !name.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
+                        File.WriteAllText(Path.Combine(dir, name), kv.Value, new UTF8Encoding(false));
                     }
+                File.WriteAllText(Path.Combine(dir, "README.txt"),
+                    "Read-only copies of the settings built into " + ExeName + " - rewritten every time it starts.\r\n" +
+                    "Change settings in the app (or the files one folder up), not here.\r\n", new UTF8Encoding(false));
             }
             catch { }
+            return dir;
         }
 
         // Overlay any loose Config\*.json in the source folder (SourceDir) onto a file set.
@@ -1251,6 +1347,7 @@ namespace AppTemplate
             if (zip == null) throw new Exception(PackageResource + " resource missing.");
             var files = Bundles.ZipBytesToDict(zip);
             OverlayLooseConfig(files);   // live-edited defaults win
+            OverlayLooseSettings(files); // the Settings folder becomes the built-in settings
             return files;
         }
 
@@ -1332,7 +1429,7 @@ namespace AppTemplate
             menu.Items.Add("Update from a zip or folder...", null, delegate { StartUpdate(); });
             menu.Items.Add("Update Template from a template zip...", null, delegate { StartTemplateUpdate(); });
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Extract source zip (AppData\\Extract)", null, delegate { ExtractEmbedded(); });
+            menu.Items.Add("Extract source zip (Settings\\Extract)", null, delegate { ExtractEmbedded(); });
             menu.Items.Add("Archive this version (Archive\\Exe, Archive\\Zip)", null, delegate { ArchiveNow(); });
             menu.Closed += delegate { BeginInvoke((MethodInvoker)delegate { menu.Dispose(); }); };
             if (anchor != null) menu.Show(anchor, new Point(0, anchor.Height));
@@ -1346,7 +1443,7 @@ namespace AppTemplate
             AddOpenItem(menu, "App folder  (Lite EXE, Build-App.cmd)", ExeDir());
             if (!SourceDir().Equals(ExeDir(), StringComparison.OrdinalIgnoreCase)) AddOpenItem(menu, "Source folder  (Config, Modules, VERSION, CHANGELOG)", SourceDir());
             AddOpenItem(menu, "Logs  (" + (_dataRootStatus == "Network" ? "shared" : "local") + ")", Path.Combine(_dataRoot ?? GetLocalAppDataRoot(), "Logs"));
-            AddOpenItem(menu, (_portableRoot != null ? "Portable data" : "AppData") + "  (Settings, Extract)", GetLocalAppDataRoot());
+            AddOpenItem(menu, "Settings folder", GetLocalAppDataRoot());
             menu.Closed += delegate { BeginInvoke((MethodInvoker)delegate { menu.Dispose(); }); };
             if (anchor != null) menu.Show(anchor, new Point(0, anchor.Height));
             else menu.Show(Cursor.Position);
@@ -1919,7 +2016,7 @@ namespace AppTemplate
         // without one keeps this build's identity (added to the result); one that
         // would CHANGE the identity (e.g. a template zip applied with Update
         // instead of Update Template) is confirmed first, because a new
-        // AppDataFolder moves the saved environments and logs.
+        // ExeName renames the EXEs and a new AppDataFolder moves the shared-path folder.
         bool CheckIdentity(Dictionary<string, string> result)
         {
             string text;
@@ -1941,7 +2038,7 @@ namespace AppTemplate
                 "  AppName        " + AppName + "  ->  " + a + "\n" +
                 "  ExeName        " + ExeName + "  ->  " + x + "\n" +
                 "  AppDataFolder  " + AppDataFolder + "  ->  " + d + "\n\n" +
-                "A new AppDataFolder starts with no saved environments or logs.\n" +
+                "A new ExeName renames the EXEs; a new AppDataFolder uses a new folder on the shared path.\n" +
                 "To move a project to a newer template, use Update Template instead.\n\nContinue?",
                 "Update", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             return r == DialogResult.Yes;
@@ -2355,6 +2452,7 @@ namespace AppTemplate
                 return 1;
             }
             OverlayLooseConfigPublic(files);
+            MainForm.OverlayLooseSettings(files);
             new MainForm(files, "Developer").RunMessageLoop();
             return 0;
 #endif

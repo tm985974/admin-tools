@@ -84,9 +84,9 @@ function Update-OpsDataInfo {
     $App = $State.App
     $root = Get-OpsDataRoot -App $App
     $nl = "`r`n"
-    $where = $(if ($App.PortableData) { 'portable - beside the EXE; copy the EXE folder and the data goes with it' } else { "this computer's %LOCALAPPDATA% (the folder beside the EXE could not be written)" })
+    $where = $(if ($App.PortableData) { 'the Settings folder beside the EXE - copy it with the EXE and everything goes along' } else { 'a temporary folder (the Settings folder beside the EXE could not be written)' })
     $t = "$root$nl($where)$nl$nl"
-    foreach ($part in @(@('Training', 'progress, answers, your tasks'), @('Discovery', 'discovery output'), @('Scripts', 'scripts you saved'), @('Settings', 'environments and settings'), @('Logs', 'logs'))) {
+    foreach ($part in @(@('Training', 'progress, answers, notes, your tasks'), @('Discovery', 'discovery output'), @('Scripts', 'scripts you saved'), @('Packs', 'packs you made'), @('Logs', 'logs'))) {
         $s = Get-OpsFolderSize (Join-Path $root $part[0])
         $t += ('{0,-10} {1,6} file(s) {2,10}   {3}' -f $part[0], $s.Files, (Format-OpsSize $s.Bytes), $part[1]) + $nl
     }

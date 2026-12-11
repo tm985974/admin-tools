@@ -53,7 +53,7 @@ function New-OverviewTab {
     Add-Bullet 'Building on this PC makes the EXEs locally, so they run where downloaded EXEs are blocked.'
     Add-Bullet 'Each tool has two EXEs: <Name>Dev.exe (developer build, no password - never hand it out: it holds the source) and <Name>Lite.exe (sealed: hand this one out; give users the user password).'
     Add-Bullet 'Every launch, build and update shows its exact command first (Environment > General > Commands decides when).'
-    Add-Bullet 'Saved environments and logs of each tool live in its AppData folder, so a rebuild or update keeps them.'
+    Add-Bullet 'Each tool keeps its settings and logs in the Settings folder beside its EXEs - Update replaces only Source, so they are kept, and the next build seals them into the EXEs.'
 
     # Dock order: Fill first (back), then the Top bands.
     $Page.Controls.Add($panel)

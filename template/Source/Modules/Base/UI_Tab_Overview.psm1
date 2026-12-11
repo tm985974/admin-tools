@@ -51,10 +51,11 @@ function New-OverviewTab {
     Add-Bullet 'Environment - pick, create (New), edit and Save environments. General: name, log & data path, Variable 1-4, lists & logs, logging. Projects add their own pages.'
 
     Add-Section 'Environments'
-    Add-Bullet 'An environment is one saved set of settings (a site, a customer, a domain ...). The app ships with Config\Environments.json.'
-    Add-Bullet 'Developer build: New, edit and Save on the Environment tab write Source\Config\Environments.json - the set the next Build Lite ships. Commit it.'
-    Add-Bullet 'Lite EXE, admin password: changes are saved on that machine (Settings\Environments.json in AppData). User password: pick only.'
-    Add-Bullet 'If the picked environment names a reachable shared path, logs and data go there - otherwise local AppData.'
+    Add-Bullet 'An environment is one saved set of settings (a site, a customer, a domain ...).'
+    Add-Bullet 'Everything the app saves goes to ONE folder beside the EXEs: Settings\ (environments, module settings, logs). The Dev and Lite EXE share it.'
+    Add-Bullet 'Building seals the Settings folder into both EXEs, so a Lite EXE copied alone still has your settings. A Settings folder beside an EXE wins over its built-in copy.'
+    Add-Bullet 'Lite EXE: the admin password edits environments, the user password only picks one.'
+    Add-Bullet 'If the picked environment names a reachable shared path, logs and data go there; settings always stay in the Settings folder.'
 
     Add-Section 'Module tiers'
     Add-Bullet 'Base - always loaded (services, theme, the tab registrar, Overview, Environment).'
@@ -79,11 +80,11 @@ function New-OverviewTab {
     Add-Section 'Build (developer build)'
     Add-Bullet 'Build-App.cmd - builds <ExeName>Dev.exe and, with the passwords you type, <ExeName>Lite.exe. Needs no PowerShell scripts.'
     Add-Bullet 'Build Lite - make <ExeName>Lite.exe, the sealed build to hand out (asks for the user and admin passwords).'
-    Add-Bullet 'Open - the app folder, the Source folder, the Logs in use, or AppData (Settings, Extract).'
+    Add-Bullet 'Open - the app folder, the Source folder, the Logs in use, or the Settings folder.'
     Add-Bullet 'More - the zip tools from before git, for manual use: Update from a zip or folder, Update Template, Extract, Archive this version.'
 
     Add-Section 'Make it your own'
-    Add-Bullet 'New project: set AppName, ExeName and AppDataFolder in AppIdentity.json; AppHost.cs and the builder read it.'
+    Add-Bullet 'New project: set AppName, ExeName and AppDataFolder (the folder name on a shared path) in AppIdentity.json; AppHost.cs and the builder read it.'
     Add-Bullet 'Template-owned files stay identical in every project (TEMPLATE_FILES.txt); the check on every push to GitHub catches any change. The status bar shows the template version.'
     Add-Bullet 'See README.md for the full checklist.'
 

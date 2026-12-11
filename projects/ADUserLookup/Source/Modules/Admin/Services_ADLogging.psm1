@@ -1,7 +1,7 @@
 #region -- Services.Logging.psm1 ---------------------------------------------
 # Concern : All persistent logging, plus the live Activity Log panels.
 #
-#   Log files (Logs\ under the app root, normally AppData):
+#   Log files (Logs\ in the Settings folder beside the EXE, or on the shared path):
 #     <DOMAIN>.log  One per domain. Application actions written by
 #                   Write-OperationLog (who did what, to what, result).
 #     Session.log   Shared by all domains, written ONLY by the host ($App.Log):

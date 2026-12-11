@@ -37,6 +37,10 @@
 // dot-folders; AppHost.cs and Build-App.cs (embedded as resources of their own),
 // UPDATE.txt, a leftover Build-App.ps1 (removed in 1.2) and the generated
 // Config\FunctionMap.txt / Config\Environment.txt are not packed.
+// Template 1.3: the top-level files of the project's Settings folder (beside the
+// EXEs - what the app saved) are packed as Settings/<name>: the EXEs' built-in
+// settings. Never sub folders (Logs, Built-in, data), dot files or
+// PasswordSlots.json (same rule as AppHost.IsBuildableSetting).
 
 using System;
 using System.Collections.Generic;
@@ -57,6 +61,17 @@ static class BuildApp
                                           "System.Data.dll", "System.Web.Extensions.dll",
                                           "System.IO.Compression.dll", "System.IO.Compression.FileSystem.dll" };
     static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
+
+    // Top-level Settings files that are built into the EXEs (keep in step with
+    // AppHost.IsBuildableSetting).
+    static bool IsBuildableSetting(string fileName)
+    {
+        if (string.IsNullOrEmpty(fileName) || fileName.StartsWith(".")) return false;
+        string ext = Path.GetExtension(fileName).ToLowerInvariant();
+        if (ext != ".json" && ext != ".csv" && ext != ".txt") return false;
+        if (fileName.Equals("PasswordSlots.json", StringComparison.OrdinalIgnoreCase)) return false;
+        return true;
+    }
 
     static int Main(string[] args)
     {
@@ -251,7 +266,19 @@ static class BuildApp
             if (!project.Equals(root, StringComparison.OrdinalIgnoreCase) && File.Exists(cmdTop) &&
                 !pack.Any(kv => kv.Key.Equals("Build-App.cmd", StringComparison.OrdinalIgnoreCase)))
                 pack.Add(new KeyValuePair<string, string>("Build-App.cmd", cmdTop));
+            string setDir = Path.Combine(project, "Settings");
+            int setCount = 0;
+            if (!project.Equals(root, StringComparison.OrdinalIgnoreCase) && Directory.Exists(setDir))
+                foreach (var f in Directory.GetFiles(setDir))
+                {
+                    string n = Path.GetFileName(f);
+                    if (!IsBuildableSetting(n)) continue;
+                    pack.Add(new KeyValuePair<string, string>("Settings/" + n, f));
+                    setCount++;
+                }
             pack.Sort((x, y) => string.Compare(x.Key, y.Key, StringComparison.OrdinalIgnoreCase));
+            Say(setCount > 0 ? "  Settings: " + setCount + " file(s) from " + setDir + " built in as this build's settings"
+                             : "  Settings: none yet (" + setDir + ") - the project's starting settings are built in", ConsoleColor.DarkGray);
             if (skipped.Count > 0) Say("  (left out " + skipped.Count + " file(s) outside the project layout, e.g. " + skipped[0] + ")", ConsoleColor.Yellow);
 
             string zipPath = Path.Combine(temp, "AppPackage.zip");

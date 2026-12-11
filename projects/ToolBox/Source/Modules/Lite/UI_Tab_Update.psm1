@@ -3,7 +3,7 @@
 # Update tab: bring the tools' source up to date, then build them.
 #   Open zip...    a zip of the admin-tools repository downloaded from GitHub
 #                  (Code > Download ZIP, or a branch's zip): unpacked into
-#                  AppData\Update, and the tools it carries listed with their
+#                  %TEMP%\ToolBoxUpdate, and the tools it carries listed with their
 #                  version here and in the zip.
 #   Apply update   each tool's Source folder is replaced from the zip (the old one
 #                  is moved to <repo>\_Backup\Update_<time>), Build-App.cmd copied;
@@ -71,7 +71,7 @@ function New-TbUpdateTab {
         $zip = $dlg.FileName; $dlg.Dispose()
         $work = & $newWork -App $App
         $r = & $invoke -App $App -Title 'Open zip' -Kind Read -RunLabel 'Unpack' `
-            -Summary "Unpack $([System.IO.Path]::GetFileName($zip)) into AppData to see what it changes. Nothing in the tools' folders changes yet." `
+            -Summary "Unpack $([System.IO.Path]::GetFileName($zip)) into a temporary folder to see what it changes. Nothing in the tools' folders changes yet." `
             -Code (& $openCode -Zip $zip -WorkFolder $work)
         if (-not $r.Ran) { return }
         if ($r.Errors.Count) { $App.SetStatus("Could not unpack: $($r.Errors[0])", 'err'); return }

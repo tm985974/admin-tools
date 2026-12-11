@@ -39,7 +39,7 @@ function New-OverviewTab {
     Add-Section 'Environments = sites'
     Add-Bullet 'Each environment is one SCCM site (A30, CA1 ...). Pick it on the Environment tab; every SCCM tab then works on that site.'
     Add-Bullet 'Environment > SCCM Site: site code, SMS Provider server, Local Root, Incoming / Repository / Icons paths, test collection, DP group. Test connection checks them.'
-    Add-Bullet 'Environment > General: Log & data path (UNC). If it cannot be reached within 1.5 seconds, logs go to local AppData instead; leave it blank to always use AppData.'
+    Add-Bullet 'Environment > General: Log & data path (UNC). If it cannot be reached within 1.5 seconds, logs go to the Settings folder beside the EXE instead; leave it blank to always use that folder.'
 
     Add-Section 'Update Pipeline'
     Add-Bullet 'Incoming share -> 1. Pull -> 2. Update JSON -> 3. Upload to Repository -> 4. Create in SCCM -> 5. Deploy. The grid shows the next action for every application.'

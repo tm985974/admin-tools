@@ -110,8 +110,7 @@ function New-EnvironmentTab {
     $note = New-Object System.Windows.Forms.Label
     $note.Location = New-Object System.Drawing.Point(12, 10); $note.Size = New-Object System.Drawing.Size(900, 30); $note.ForeColor = $App.Theme.Muted
     $note.Text = if (-not $st.Editable) { 'Read-only. Environments are created and edited with the admin password.' }
-                 elseif ($App.EnvironmentsAreSource) { 'Values for the environment selected above, on every page. Save writes them to Source\Config\Environments.json - the set built into the Lite EXE (commit it to keep it).' }
-                 else { 'Values for the environment selected above, on every page. Save keeps them on this machine (Settings\Environments.json).' }
+                 else { 'Values for the environment selected above, on every page. Save writes them to the Settings folder beside the EXE (Settings\Environments.json) - the next build seals them into the EXEs.' }
     $tpGen.Controls.Add($note)
 
     $y = 46
@@ -173,8 +172,8 @@ function New-EnvironmentTab {
             }
             $gen.Root.Text = switch ([string]$App.DataRootStatus) {
                 'Network'       { 'Logs and data are on the shared path.' }
-                'LocalFallback' { 'Shared path set but not reachable - logs and data are in local AppData.' }
-                default         { 'No shared path - logs and data are in local AppData.' }
+                'LocalFallback' { 'Shared path set but not reachable - logs and data are in the Settings folder beside the EXE.' }
+                default         { 'No shared path - logs and data are in the Settings folder beside the EXE.' }
             }
         }.GetNewClosure()
         Collect = {

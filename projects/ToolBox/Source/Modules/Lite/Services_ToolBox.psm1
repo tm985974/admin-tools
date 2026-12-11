@@ -357,7 +357,7 @@ function Show-TbLitePasswordDialog {
 # Where a GitHub zip is unpacked to look at it (a fresh folder each time).
 function New-TbZipWorkFolder {
     param([Parameter(Mandatory)] $App)
-    return (Join-Path (Join-Path ([string]$App.LocalAppData) 'Update') ('zip_' + (Get-Date).ToString('yyyyMMdd_HHmmss')))
+    return (Join-Path (Join-Path ([IO.Path]::GetTempPath()) 'ToolBoxUpdate') ('zip_' + (Get-Date).ToString('yyyyMMdd_HHmmss')))
 }
 
 function Get-TbZipOpenCode {

@@ -96,8 +96,16 @@ function ConvertTo-LibraryEntry {
 }
 
 function Get-LibraryPath {
+    # The library is team data: on the environment's shared path when it is
+    # reachable (<share>\<data folder>\Settings\Library.json, as before), else in
+    # the Settings folder beside the EXE (template 1.3) - built into the EXEs.
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App)
+    if ([string]$App.DataRootStatus -eq 'Network' -and [string]$App.DataRoot) {
+        $dir = Join-Path ([string]$App.DataRoot) 'Settings'
+        try { if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null } } catch { }
+        return (Join-Path $dir 'Library.json')
+    }
     return (Join-Path (Get-AppSettingsDir -App $App) 'Library.json')
 }
 
@@ -146,7 +154,7 @@ function Read-Library {
     }
 
     # merge the shipped starting set
-    $shippedPath = Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'Library.json'
+    $shippedPath = Join-Path ([string]$App.BuiltInDir) 'Library.json'      # built into the EXE (template 1.3)
     $changed = $false
     if ((Test-Path -LiteralPath $shippedPath) -and ($shippedPath -ne $path)) {
         try {
@@ -273,13 +281,10 @@ function Find-LibraryEntries {
 }
 
 # ---- Run dialog memory: the last values per entry (never credentials) ----
-# Kept per user on this machine (local AppData), even when the library itself
-# is on a share.
+# Kept in the Settings folder beside the EXE (template 1.3).
 function Get-LibraryLocalSettingsPath {
     param($App)
-    $dir = Join-Path ([string]$App.LocalAppData) 'Settings'
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    return (Join-Path $dir 'LibraryLastValues.json')
+    return (Join-Path (Get-AppSettingsDir -App $App) 'LibraryLastValues.json')
 }
 
 function Get-LibraryLastValues {

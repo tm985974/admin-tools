@@ -1,36 +1,35 @@
 # Services_Settings.psm1   (BASE TIER)
 #
 # A WRITABLE, PERSISTENT folder for settings a module saves at runtime (word
-# lists, per-domain defaults, user preferences ...).
+# lists, libraries, site codes, user preferences ...).
 #
-# Why not Config\ ?  <data root>\Config (local AppData) is the host's read-only
-# MIRROR of the embedded Config\*.json and is REWRITTEN from the EXE on every
-# launch, so anything a module saves there is silently reverted next launch.
+#   Get-AppSettingsDir -App $App   ->  <EXE folder>\Settings   (template 1.3)
 #
-#   Get-AppSettingsDir -App $App   ->  <DataRoot>\Settings
+# The ONE local folder of the app, beside the EXEs, shared by the Dev and Lite
+# EXE of a project. Building seals its top-level files into both EXEs as their
+# built-in settings, so a Lite EXE copied alone still has them. Settings always
+# stay local - a reachable shared path holds logs and data only.
 #
-# The folder lives under the resolved data root, so it follows the active
-# environment (shared network path when reachable, else local AppData). On
-# first use, any embedded Config\*.json not already present is COPIED in as the
-# starting value. After that the saved copy wins; ship a changed default by
-# deleting the saved file. Not copied: the files only the engine reads from the
+# On first use, a built-in file this folder does not have yet (copies in
+# $App.BuiltInDir, rewritten from the EXE every start) is COPIED in as the
+# starting value; after that the file in the folder wins. Delete it to go back
+# to the built-in one. Not copied: the files only the engine reads from the
 # built-in set (Environments, EnvironmentFields, SharedScope, ToolTips, AppOptions).
+# Do not save into $App.BuiltInDir - it is overwritten on the next start.
 
 function Get-AppSettingsDir {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App)
 
-    $root = [string]$App.DataRoot
-    if (-not $root) { $root = [string]$App.LocalAppData }
-    $dir = Join-Path $root 'Settings'
+    $dir = [string]$App.LocalAppData
     try { if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null } }
     catch { if ($App) { $App.Log('WARN', 'Settings', "cannot create $dir : $($_.Exception.Message)") } }
 
-    # seed from the embedded-config mirror (local AppData\Config)
-    $mirror = Join-Path ([string]$App.LocalAppData) 'Config'
-    if (Test-Path -LiteralPath $mirror) {
-        foreach ($f in @(Get-ChildItem -LiteralPath $mirror -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
-            if (@('Environments.json', 'EnvironmentFields.json', 'SharedScope.json', 'ToolTips.json', 'AppOptions.json') -contains $f.Name) { continue }
+    # seed from the built-in copies
+    $builtIn = [string]$App.BuiltInDir
+    if ($builtIn -and (Test-Path -LiteralPath $builtIn)) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $builtIn -File -ErrorAction SilentlyContinue)) {
+            if (@('Environments.json', 'EnvironmentFields.json', 'SharedScope.json', 'ToolTips.json', 'AppOptions.json', 'README.txt') -contains $f.Name) { continue }
             $dest = Join-Path $dir $f.Name
             if (-not (Test-Path -LiteralPath $dest)) {
                 try { Copy-Item -LiteralPath $f.FullName -Destination $dest -ErrorAction Stop } catch { }

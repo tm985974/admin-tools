@@ -42,7 +42,7 @@ Add-Type -AssemblyName System.Drawing        -ErrorAction SilentlyContinue
 $SharedScopeModules = @()
 $SharedScopeOrder   = @()
 try {
-    $ssPath = Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'SharedScope.json'
+    $ssPath = Join-Path ([string]$App.BuiltInDir) 'SharedScope.json'
     if ($App -and (Test-Path -LiteralPath $ssPath)) {
         $ss = [System.IO.File]::ReadAllText($ssPath) | ConvertFrom-Json
         $SharedScopeModules = @($ss.Modules | Where-Object { $_ })

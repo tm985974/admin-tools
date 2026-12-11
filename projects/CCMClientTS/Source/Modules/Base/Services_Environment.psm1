@@ -101,7 +101,7 @@ function Get-EnvironmentSections {
 
 # The text fields at the top of the General page: Config\EnvironmentFields.json
 #   { "Fields": [ { "Key": "Label", "Caption": "Environment name" }, ... ] }
-# (read from the embedded-config mirror). Missing file = the template set.
+# (read from the built-in copy, $App.BuiltInDir). Missing file = the template set.
 # The rest of General (lists & logs, logging) is built in by the template.
 function Get-EnvironmentFieldList {
     [CmdletBinding()]
@@ -115,7 +115,7 @@ function Get-EnvironmentFieldList {
         [pscustomobject]@{ Key = 'Variable4';  Caption = 'Variable 4' }
     )
     try {
-        $p = Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'EnvironmentFields.json'
+        $p = Join-Path ([string]$App.BuiltInDir) 'EnvironmentFields.json'
         if (-not (Test-Path -LiteralPath $p)) { return $default }
         $j = Get-Content -LiteralPath $p -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
         $list = @($j.Fields | Where-Object { $_.Key } | ForEach-Object {

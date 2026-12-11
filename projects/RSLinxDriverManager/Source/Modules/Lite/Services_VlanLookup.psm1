@@ -97,7 +97,7 @@ function Get-VlanLookupTable {
 
     $paths = @()
     if (-not $Defaults) { $paths += (Get-VlanLookupPath -App $App) }
-    $paths += (Join-Path (Join-Path ([string]$App.LocalAppData) 'Config') 'VlanLookup.json')
+    $paths += (Join-Path ([string]$App.BuiltInDir) 'VlanLookup.json')
 
     foreach ($p in $paths) {
         if (-not (Test-Path -LiteralPath $p)) { continue }

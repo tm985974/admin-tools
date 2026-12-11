@@ -34,10 +34,10 @@ foreach ($m in 'Base\Services_Environment', 'Base\Services_Commands', 'Base\Serv
 
 function New-TestApp([string]$Root, [hashtable]$Settings) {
     if (Test-Path $Root) { Remove-Item $Root -Recurse -Force }
-    $cfg = Join-Path $Root 'Config'
+    $cfg = Join-Path $Root 'Built-in'      # template 1.3: <Settings>\Built-in holds the built-in copies
     [void](New-Item -ItemType Directory -Path $cfg -Force)
     Copy-Item (Join-Path $src 'Config\*.json') $cfg
-    $a = [pscustomobject]@{ LocalAppData = $Root; DataRoot = $Root; Version = '1.0.0'; Tier = 'User'; CanEditDefaults = $false; PortableData = $true; ActiveName = 'Default'; Settings = $Settings }
+    $a = [pscustomobject]@{ LocalAppData = $Root; BuiltInDir = $cfg; DataRoot = $Root; Version = '1.0.0'; Tier = 'User'; CanEditDefaults = $false; PortableData = $true; ActiveName = 'Default'; Settings = $Settings }
     $a | Add-Member -MemberType ScriptMethod -Name GetSetting -Value { param($k) if ($this.Settings.ContainsKey($k)) { [string]$this.Settings[$k] } else { '' } }
     $a | Add-Member -MemberType ScriptMethod -Name Log -Value { param($l, $s, $t) Write-Host "        [$l] $s $t"; if ($l -eq 'ERROR') { [void]$global:OpsTestErrors.Add("$s $t") } }
     $a | Add-Member -MemberType ScriptMethod -Name LogAction -Value { param($t) }

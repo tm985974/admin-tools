@@ -1,4 +1,4 @@
-# TEMPLATE_FILES.txt -- files owned by AppTemplate v1.2.1
+# TEMPLATE_FILES.txt -- files owned by AppTemplate v1.3.0
 #
 # Every project carries these files UNCHANGED (same bytes as the template).
 # AppHost.cs has no project-specific lines: the project's names are in the
@@ -9,7 +9,6 @@
 #   Modules/Admin/*, Modules/Base/UI_Register-Tabs.psm1,
 #   Modules/Base/UI_Tab_Overview.psm1, Config/Environments.json,
 #   Config/EnvironmentFields.json, Config/SharedScope.json, Config/ToolTips.json,
-#   Config/AppOptions.json (optional),
 #   VERSION.txt,
 #   CHANGELOG.txt, README.md.
 #
@@ -20,21 +19,21 @@
 # Paths are package paths: on disk each file is in Source\, except Build-App.cmd,
 # which is in the project folder itself (template 1.1 layout).
 #
-800cabb45970af4d0852a227c73daec686fc462e7b15fbea85b1d66bfc971fe3  AppHost.cs
-8a47bee470943e3cbdc8ba8bc40f94b9618f40072950c9c75cd42f42d6dcf9bd  Build-App.cs
+88a3f34d531b7700316898b1f98ed4da1c0044cbf5cc9b3fefc7b984aa37558f  AppHost.cs
+7d05db01fc8b2adaf2f91a6b2c7850d60831cd29505cd5af158481549edaaf2b  Build-App.cs
 629186be25f8a34958ea173da8538422f70f0550c4de2bf780b1e1d45fb6f569  Build-App.cmd
-216d37a12a0c7af9d6d77f3da6f9622112600f09a03c98d45594fbdbe2c7f904  _AppLauncher.ps1
+cf7def3575d621a293b2dab4bbf3523b91e97213cff12d5618d49050efda0941  _AppLauncher.ps1
 23bfed0ee452dec4864a6267346442c7e1a2186e5a3d6573f1c66bb4a7ab6fb8  Config/Logging.json
 57fb965d0ae578cd764eaaa2e04e8bd3ba45fa9ae04085ed9195293c09d1ce53  Modules/Base/Services_Commands.psm1
-010a207cc2cff05c6159324cf633f641d2c55f1d2244bfc42fcda48d16eefcbf  Modules/Base/Services_Environment.psm1
-42d61c25f0528c83a353e879c67725c44db44f92c8deec139cc01ffa209910df  Modules/Base/Services_EnvironmentStore.psm1
+ccbc9aba61fdf3cd6abf72da2de4afdb29fd42741be3db1a402748f97477cfc9  Modules/Base/Services_Environment.psm1
+2ffca9624e5dcec351fca3d793eac99eabfaa43f2c7be549e0b14a396d6d2dfa  Modules/Base/Services_EnvironmentStore.psm1
 e660b8a8a4817bb68e6aee75febf3f211360a53f587fe6f1545bb73533dc1b10  Modules/Base/Services_Filter.psm1
 027feda44dd81184f98e4e3c43e4f2d15221cfe398e8b360e427a5e8d3495e41  Modules/Base/Services_Logging.psm1
 e3f6e39423f1951f7b544ae4481dd3d7d6e70a38fb7c716954318d3d8f87a850  Modules/Base/Services_Requirements.psm1
-a72cdd14d0890b0845465b97cd2a13c16c7026a41ac48009cf68929d3dd0e8da  Modules/Base/Services_Settings.psm1
+dd590f4a3af17cb86eee57ee129626f3dbcb33fd8da4dfadca64df50dd7c1ce9  Modules/Base/Services_Settings.psm1
 eb1654f73a9f356f0393adfb87e1b45b718d39ffee1bd92a3a29c8cdf6be677f  Modules/Base/Services_Theme.psm1
-5e1f63f18fce4bf547ef665f435030aba3c057d7ee79e2c6f5ce9f94964fdff0  Modules/Base/Services_ToolTips.psm1
+fec04faa1f9bc127dce8d14b9fa72e59914ebff10d7a888ba1703af5a18e5d66  Modules/Base/Services_ToolTips.psm1
 ef9888ea769e0a2929f086822e2303c8460f5e3a07aeaabd03ab158b1b91c011  Modules/Base/UI_EmbeddedTabPage.psm1
 f550b376ca9512340cf3f09d4dd44f9d287b4a3f6a5d17e506a22467a253e36f  Modules/Base/UI_Layout.psm1
 1cbfe7737e4bed3e282fee8dd895d337fd5a5ac3916dba2b709aa2803404c380  Modules/Base/UI_LazyTab.psm1
-5cd27147c816f79685ecb3aff55192d4ed43bab69bbe11f94b0f93120454fa65  Modules/Base/UI_Tab_Environment.psm1
+9202fa1ddff1ff958c8cbfd3f9757620b6ddea52adbb4afaaad7ad828b3cf691  Modules/Base/UI_Tab_Environment.psm1

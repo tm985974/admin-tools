@@ -2,6 +2,16 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.25 (2026-12-11)  Engine v1.2.1 -> v1.3.0: one Settings folder beside the EXEs
+  Changed : AppTemplate engine v1.2.1 -> v1.3.0: 8 file(s) replaced. Everything this
+            tool saves is now in Settings\ beside ADUserLookupDev.exe / ADUserLookupLite.exe (not
+            AppData), and building seals that folder into both EXEs. The first start
+            copies your old AppData settings there.
+  Fixed   : Create User and Bulk Onboard no longer write the new password into
+            Session.log (the on-screen log line no longer shows it either; it is
+            still copied to the clipboard and sent in the user's email).
+  Note    : template v1.3.0  One Settings folder beside the EXEs, built into them; no AppData
+
 v1.2.24 (2026-12-10)  Notification emails: account always shown, Single / Split modes
   Fixed   : An email whose detail list had ONE line (Unlock, Add to Groups from the
             Users list, the Bulk Onboard welcome) arrived without it - the account

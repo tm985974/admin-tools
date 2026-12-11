@@ -133,9 +133,9 @@ status without any extra fields.
 
 | File | What |
 |---|---|
-| `<data root>\Settings\Library.json` | the library. The data root follows the environment: give it a shared *Log & data path* and the team shares one library. A `.bak` of the previous save sits beside it. |
-| `Config\Library.json` (in the EXE) | the starting set. On start, shipped entries you do not have are added; ones you deleted stay deleted; a shipped entry with a higher Revision replaces yours unless you edited it. |
-| `%LOCALAPPDATA%\CommandLibraryData\Settings\LibraryLastValues.json` | the Run prompt's last values, per user. Never credentials. |
+| `Settings\Library.json` (beside the EXE) | the library - built into the EXEs at the next build. Give the environment a shared *Log & data path* and the team shares one library there instead (`<share>\CommandLibraryData\Settings\Library.json`). A `.bak` of the previous save sits beside it. |
+| `Config\Library.json` / the EXE's built-in copy | the starting set. On start, shipped entries you do not have are added; ones you deleted stay deleted; a shipped entry with a higher Revision replaces yours unless you edited it. |
+| `Settings\LibraryLastValues.json` (beside the EXE) | the Run prompt's last values. Never credentials. |
 | `Logs\<ENV>.log` | one line per run with the command line (never credentials), plus library edits. |
 
 ## Project files

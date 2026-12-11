@@ -1,4 +1,0 @@
-{
-    "_note": "Engine options (template 1.2.1). PortableData = true: settings, logs and all data live in OpsTrainerData beside the EXE (falls back to %LOCALAPPDATA% when that folder cannot be written), so copying the EXE folder takes everything along.",
-    "PortableData": true
-}

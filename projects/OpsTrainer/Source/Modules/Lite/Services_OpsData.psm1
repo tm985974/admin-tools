@@ -2,13 +2,12 @@
 #
 # Where Ops Trainer keeps everything, and the task / question / progress data.
 #
-# All data lives in the app's local folder ($App.LocalAppData). With
-# Config\AppOptions.json { "PortableData": true } that is OpsTrainerData beside
-# the EXE, so copying the EXE folder takes the data along; packs (Data tab) move
-# it between copies.
+# All data lives in the app's Settings folder beside the EXE ($App.LocalAppData,
+# template 1.3), so copying the EXE with its Settings folder takes everything
+# along; packs (Data tab) merge copies. Sub folders are never built into the EXE.
 #
-#   <Data>\Config\Tasks.json, Questions.json, DiscoveryScripts.json
-#                                   shipped content (written by the engine on start)
+#   $App.BuiltInDir\Tasks.json, Questions.json, Glossary.json ...
+#                                   shipped content (copied from the EXE on start)
 #   <Data>\Training\MyTasks.json    your own tasks, and your edits of shipped ones
 #   <Data>\Training\Progress\<domain>.json   Status / Last done / Notes per task
 #   <Data>\Training\Answers\<domain>.json    answers (Source: Discovered | Manual)
@@ -137,7 +136,7 @@ function Write-OpsItems {
 function Get-OpsShippedTasks {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App)
-    $j = Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Tasks.json')
+    $j = Read-OpsJson -Path (Join-Path ([string]$App.BuiltInDir) 'Tasks.json')
     if (-not $j) { return @() }
     return @($j.Tasks)
 }
@@ -273,7 +272,7 @@ function Get-OpsDueText {
 function Get-OpsQuestions {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App, [string]$Code = '')
-    $j = Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Questions.json')
+    $j = Read-OpsJson -Path (Join-Path ([string]$App.BuiltInDir) 'Questions.json')
     if (-not $j) { return @() }
     $q = @($j.Questions | Where-Object { $_.ID })
     if ($Code) { $q = @($q | Where-Object { $_.ID -like "Q-$Code-*" }) }
@@ -298,7 +297,7 @@ function Get-OpsAnswers {
     if ($map.Count -eq 0) { return $map }
     $j = Read-OpsJson -Path $path
     if ($j.PSObject.Properties['Version'] -and [int]$j.Version -ge 2) { return $map }
-    $old = (Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Questions.json')).OldIds
+    $old = (Read-OpsJson -Path (Join-Path ([string]$App.BuiltInDir) 'Questions.json')).OldIds
     $new = @{}
     foreach ($k in $map.Keys) {
         $to = $(if ($old -and $old.PSObject.Properties[$k]) { [string]$old.$k } else { '' })

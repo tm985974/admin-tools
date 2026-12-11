@@ -2,6 +2,39 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.3.0 (2026-12-11)  One Settings folder beside the EXEs, built into them; no AppData
+  Changed : Everything an app saves - environments, module settings (word lists,
+            libraries, site codes ...), the picked environment and the logs - goes
+            to ONE folder beside the EXEs: <project folder>\Settings. The Dev and
+            Lite EXE in a project folder share it. %LOCALAPPDATA% is no longer used.
+            $App.LocalAppData / $App.SettingsDir point there; Get-AppSettingsDir
+            returns it (settings always stay local - a reachable shared path holds
+            logs and data only).
+  Changed : Building (Build-App.cmd, Build Lite) seals the top-level files of that
+            Settings folder into BOTH EXEs as their built-in settings
+            ("Settings/<name>"). Rule at run time: a file in the Settings folder
+            wins, otherwise the EXE's built-in copy. A Lite EXE copied alone carries
+            everything that was in Settings when it was built; copy the Settings
+            folder too for changes made since. Never built in: sub folders (Logs,
+            Built-in, data), dot files, PasswordSlots.json.
+  Changed : Environments: one file, Settings\Environments.json, one rule for Dev and
+            Lite (Source\Config\Environments.json is only the project's starting
+            set now). Built-in environments missing from the file are added, and
+            fields an environment does not have yet come from its built-in copy.
+  Added   : $App.BuiltInDir (<Settings>\Built-in): read-only copies of the built-in
+            settings and config, rewritten every start (replaces the <AppData>\Config
+            mirror). Modules read shipped defaults from there.
+  Added   : First start of 1.3: copies what 1.2 kept elsewhere into the Settings
+            folder - %LOCALAPPDATA%\<AppDataFolder>\Settings, a portable
+            <EXE folder>\<AppDataFolder> and (developer build) Source\Config\
+            Environments.json. Only fills gaps; old copies are left as backups.
+  Changed : The Settings folder cannot be written (read-only share): the app runs on
+            its built-in settings and keeps this session's changes in
+            %TEMP%\<AppDataFolder> (Session.log says so).
+  Removed : Config\AppOptions.json / PortableData (1.2.1) - every app is portable now.
+  Note    : Contract change. Add Settings\ to .gitignore - it can hold keys and
+            server names; your build computer's Settings folder defines the EXEs.
+
 v1.2.1 (2026-12-03)  Opt-in portable data folder beside the EXE (Config/AppOptions.json)
   Added   : Config\AppOptions.json { "PortableData": true } (project-owned, optional):
             the app's local folder ($App.LocalAppData - settings, logs, the Lite

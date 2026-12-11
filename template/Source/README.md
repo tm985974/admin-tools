@@ -60,7 +60,7 @@ Use distinct user and admin passwords (Build Lite enforces this).
 
 ---
 
-## Project folder layout (template 1.1)
+## Project folder layout
 
 Only the files you open sit at the top of a project folder; everything else is in
 sub folders:
@@ -69,7 +69,8 @@ sub folders:
 <Project>\
   <ExeName>Dev.exe       developer build (no password)
   <ExeName>Lite.exe      sealed build to hand out (user / admin password)
-  Build-App.cmd          builds the two EXEs from Source\
+  Build-App.cmd          builds the two EXEs from Source\ (+ Settings\)
+  Settings\              everything the app saves - see "Settings: one folder" below
   Source\                the source: AppHost.cs, _AppLauncher.ps1, AppIdentity.json,
                          VERSION.txt, CHANGELOG.txt, TEMPLATE_*.txt, README.md,
                          Config\, Modules\, Build-App.cs
@@ -129,21 +130,53 @@ EXE, exclude the output folder from real-time scanning.
   an environment with unsaved changes asks first. Editable with the admin
   password and in the developer build; read-only with the user password.
 
-## Environments: where they are saved
+## Settings: one folder, built into the EXEs (template 1.3)
 
-One file per EXE (template 1.2):
+Everything an app saves goes to **one folder beside the EXEs**:
+`<Project>\Settings\`. The Dev and the Lite EXE in a project folder share it.
+Nothing is written to `%LOCALAPPDATA%`.
 
-| EXE | Saved in | Notes |
-|---|---|---|
-| `<ExeName>Dev.exe` | `Source\Config\Environments.json` | The project's own file: New / Save / Delete on the Environment tab write it directly. Commit it; the next Build Lite ships it. |
-| `<ExeName>Lite.exe`, admin password | `%LOCALAPPDATA%\<AppDataFolder>\Settings\Environments.json` | Per machine (a sealed EXE cannot change itself), over the built-in set. Built-in environments deleted here are listed under `Removed`. |
-| `<ExeName>Lite.exe`, user password | - | Pick only. |
+```
+<Project>\Settings\
+  Environments.json      the environments (Environment tab: New / Save / Delete)
+  Commands.json, Logging.json, <module files>.json ...   module settings (Get-AppSettingsDir)
+  active.env             the environment you last picked
+  Logs\                  Session.log + <ENV>.log   (or on the shared path if reachable)
+  Built-in\              read-only copies of what is built into the EXE ($App.BuiltInDir),
+                         rewritten every start - never edit these
+  Extract\               More > Extract output
+  <data folders>         a project's own data (Ops Trainer: Training\, Discovery\ ...)
+```
 
-Before 1.2 the developer build kept its own copy in AppData and also wrote a
-`Config\Environments.json` beside the EXE. On its first start, the 1.2 developer
-build moves a leftover `<Project>\Config\Environments.json` into
-`Source\Config\` (keeping the replaced file as `Environments.json.bak`) and
-removes the empty folder; review the change with git and commit it.
+**Building** (`Build-App.cmd` or Build Lite) seals the **top-level files** of
+`Settings\` into **both** EXEs as their built-in settings. Never built in: sub
+folders, dot files and `PasswordSlots.json` (PDubPaste - DPAPI only decrypts for
+one Windows user on one PC).
+
+**The rule at run time:** a file in the `Settings\` folder beside the EXE wins;
+otherwise the EXE's built-in copy is used. For environments: environments the
+file does not have come from the built-in set (unless listed under `Removed`),
+and fields an environment does not have yet come from its built-in copy.
+
+| Copy to another computer | What it gets |
+|---|---|
+| `<ExeName>Lite.exe` alone | everything that was in `Settings\` when it was built |
+| `<ExeName>Lite.exe` + `Settings\` | that, plus every change made since |
+
+- `Source\Config\` holds the app's content (tooltips, field captions ...) and the
+  project's **starting** settings for a fresh checkout (e.g. a blank
+  `Environments.json`); `Settings\` overrides them.
+- `Settings\` is in `.gitignore`: it can hold keys and server names. Your build
+  computer's `Settings\` is what the EXEs carry.
+- A reachable **shared path** (Environment > General) holds logs and data;
+  settings always stay in the local `Settings\` folder.
+- The folder cannot be written (a read-only share)? The app runs on its built-in
+  settings and keeps that session's changes in `%TEMP%\<AppDataFolder>`.
+- Lite EXE: the admin password edits environments, the user password only picks.
+- Upgrading from 1.2: the first start copies `%LOCALAPPDATA%\<AppDataFolder>\Settings`,
+  a 1.2 portable `<AppDataFolder>\` folder and (developer build)
+  `Source\Config\Environments.json` into `Settings\`, filling only gaps. The old
+  copies stay where they were.
 
 ## Look and feel
 
@@ -288,7 +321,7 @@ ToolBox), commit. Engine changes are made in `template\` and synced to every
 project with `tools\Sync-Template.ps1` (see the repository README).
 
 The developer toolbar: **Build Lite**, **Version History**, **Open ▾** (the app
-folder, the Source folder, the Logs folder in use, AppData) and **More ▾**.
+folder, the Source folder, the Logs folder in use, the Settings folder) and **More ▾**.
 
 ## The zip tools: More ▾ (developer build, manual)
 
@@ -314,7 +347,7 @@ From before git; kept for when you need them. Nothing here runs on its own.
   `Contract:` note), or this project's engine files differ from its manifest.
 - **Extract source zip** - the full source of this build, plus
   `Config\FunctionMap.txt` and `Config\Environment.txt` (machine facts and the
-  installed-module list), to `AppData\Extract`.
+  installed-module list), to `Settings\Extract`.
 - **Archive this version** - `Archive\Exe\<ExeName>_v<ver>_t<template>.exe` (a copy
   of this EXE) and `Archive\Zip\<ExeName>_v<ver>_t<template>.zip` (its source).
   Git keeps every version, so this is only for a copy outside git. (Before 1.2
@@ -389,25 +422,10 @@ Set the project's names in `Source\AppIdentity.json` (project-owned):
 ```
 
 `AppName` is the window title, dialog title and EXE product name; `ExeName`
-names the EXE, the archive and Extract zips; `AppDataFolder` is
-`%LOCALAPPDATA%\<AppDataFolder>` (it can be an innocuous name). `AppHost.cs`
+names the EXE, the archive and Extract zips; `AppDataFolder` is the folder
+name used on a shared path and for the `%TEMP%` fallback (it can be an
+innocuous name). `AppHost.cs`
 and the builder read it; nothing else needs renaming.
-
-**Portable data (template 1.2.1, opt-in).** A project that should carry its
-data with the EXE (a USB stick, a copy per domain) adds
-`Source\Config\AppOptions.json`:
-
-```json
-{ "PortableData": true }
-```
-
-Then the app's local folder is `<AppDataFolder>` **beside the EXE** instead of
-`%LOCALAPPDATA%` - settings, logs, the Lite EXE's environments and the
-project's own data all travel with it (`$App.LocalAppData` points there;
-`$App.PortableData` is `$true`). If that folder cannot be written (a
-read-only share), `%LOCALAPPDATA%` is used and Session.log says so. Add the
-folder to `.gitignore`: the developer EXE sits in the project folder. Without
-the file nothing changes.
 
 Then make the project's own files:
 
@@ -447,8 +465,8 @@ extra DLLs.
 
 ## Troubleshooting a user's machine
 
-Ask for `Session.log` (`<data root>\Logs`, usually
-`%LOCALAPPDATA%\<AppDataFolder>\Logs`). Every start writes two lines:
+Ask for `Session.log` (`<data root>\Logs`, usually `Settings\Logs` beside the
+EXE). Every start writes two lines:
 
 ```
 [Startup] Launched tier=User v1.2.3 template=1.0.19 env='Default' root=Network
@@ -461,20 +479,8 @@ errors with their full detail.
 
 ## Where things live at runtime
 
-```
-%LOCALAPPDATA%\AppTemplateData\
-  Config\          read-only mirror of the built-in config (refreshed each launch)
-  Logs\            Session.log + <ENV>.log   (or on the shared path if reachable)
-  Settings\        settings modules save at runtime (Get-AppSettingsDir); persistent.
-                   Lite EXE: also Environments.json (what an admin saved here)
-  Extract\         More > Extract output
-  active.env       the environment you last picked on this machine (just a name)
-```
+All in the `Settings\` folder beside the EXEs - see *Settings: one folder* above.
 
-With `Config\AppOptions.json` `{ "PortableData": true }` the same folder is
-`<AppDataFolder>\` beside the EXE (see *Making it your own*).
-
-The only things ever written on a runtime machine are the **picked environment**,
-the **logs/data** under the resolved root and, with the admin password, the
-**environments** saved there. The EXEs are written only by `Build-App.cmd`, Build
+The only things ever written on a runtime machine are in that `Settings\` folder
+(or, for logs and data, on the shared path). The EXEs are written only by `Build-App.cmd`, Build
 Lite and More > Update.

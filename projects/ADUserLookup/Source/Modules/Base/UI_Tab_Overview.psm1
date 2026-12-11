@@ -54,7 +54,7 @@ function New-OverviewTab {
     Add-Bullet 'Each environment is one domain with all of its settings. Ships with AERAIPCS.COM and CA1-OG.ADS (from 1.6.1).'
     Add-Bullet 'Admin password: New / edit / Save on the Environment tab (saved per machine). User password: pick only.'
     Add-Bullet 'User Lookup and the admin tabs use the picked domain (Domain page: Domain, optional DC); blank = the current domain.'
-    Add-Bullet 'If the domain names a reachable shared path, logs and data go there - otherwise local AppData.'
+    Add-Bullet 'Settings live in the Settings folder beside the EXE and are built into the EXEs at the next build. If the domain names a reachable shared path, logs go there.'
 
     Add-Section 'Module tiers'
     Add-Bullet 'Base - always loaded (services, theme, the tab registrar, Overview, Environment).'

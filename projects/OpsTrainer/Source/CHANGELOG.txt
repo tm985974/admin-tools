@@ -2,6 +2,16 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v2.0.1 (2026-12-11)  Engine v1.2.1 -> v1.3.0: one Settings folder beside the EXEs
+  Changed : AppTemplate engine v1.2.1 -> v1.3.0: 8 file(s) replaced. Everything this
+            tool saves is now in Settings\ beside OpsTrainerDev.exe / OpsTrainerLite.exe (not
+            AppData), and building seals that folder into both EXEs. The first start
+            copies your old AppData settings there.
+  Changed : All data (progress, answers, notes, discovery, packs) is in the Settings
+            folder beside the EXE instead of OpsTrainerData - copied there on the
+            first start. Config\AppOptions.json is gone (every app is portable now).
+  Note    : template v1.3.0  One Settings folder beside the EXEs, built into them; no AppData
+
 v2.0.0 (2026-12-07)  One tab per technology, readable reports, one question per ID
   Changed : Main tabs: Start here, Active Directory, SCCM, Citrix, vSphere, General,
             Data, Settings. Each technology has the same sub tabs - Tasks, Questions,

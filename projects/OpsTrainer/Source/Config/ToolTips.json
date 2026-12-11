@@ -39,7 +39,7 @@
         "Import output folder": "Copy an output folder made by a saved script on another computer into this domain's discovery.",
         "Open folder": "Open the latest discovery run folder in Explorer (the raw CSV and text files, and the GPO report).",
         "StoreFront only (when this computer is a StoreFront server)": "Collect only the StoreFront part - for a StoreFront server where the Citrix SDK is not installed.",
-        "Data > Open data folder": "Open the data folder (OpsTrainerData beside the EXE) in Explorer.",
+        "Data > Open data folder": "Open the Settings folder beside the EXE (all of Ops Trainer's data) in Explorer.",
         "Data > Refresh": "Count the files in the data folder again.",
         "Data > Active domain only": "Put only this domain's data in the pack (plus your own tasks).",
         "Data > All domains": "Put every domain's data in the pack.",

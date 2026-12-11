@@ -18,7 +18,7 @@ and `ADUserLookupLite.exe` (see *Engine* below); the AD specifics are:
   and CA1-OG.ADS with their 1.6.1 settings; the developer build saves into it,
   a Lite EXE with the admin password saves per machine).
 - Identity in `AppIdentity.json`: AppName `AD User Lookup`, ExeName
-  `ADUserLookup`, AppData folder `ADUserLookupData`.
+  `ADUserLookup`, data folder name (shared path) `ADUserLookupData`.
 - Logs: `Logs\Session.log` (through the host, like every tool) plus one action
   log per domain, `Logs\<DOMAIN>.log` (Write-OperationLog; the Audit views read it).
 

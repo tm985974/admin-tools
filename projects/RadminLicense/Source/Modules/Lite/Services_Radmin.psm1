@@ -222,13 +222,12 @@ function Get-RadminSettings {
 
 function Get-RadminDefaults { return $script:RadminDefaults }
 
-# Per-machine override of the transfer folder (a USB stick gets a different
-# drive letter on every PC). Kept in LOCAL AppData, never on the shared path.
+# Override of the transfer folder (a USB stick gets a different drive letter on
+# every PC). Kept in the Settings folder beside the EXE (template 1.3), never on
+# the shared path.
 function Get-RadminLocalPrefsPath {
     param([Parameter(Mandatory)] $App)
-    $d = Join-Path ([string]$App.LocalAppData) 'Settings'
-    if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-    return (Join-Path $d 'RadminLocal.json')
+    return (Join-Path (Get-AppSettingsDir -App $App) 'RadminLocal.json')
 }
 
 function Get-RadminTransferFolder {

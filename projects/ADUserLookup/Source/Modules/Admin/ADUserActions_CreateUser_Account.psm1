@@ -352,7 +352,7 @@ function Invoke-CreateUser {
         if ($cnAdjusted) {
             UA-Log "  AD object name set to '$cn' - '$display' already exists in this OU." 'warn'
         }
-        UA-Log "  Password: $pw  |  Credentials copied to clipboard." 'info'
+        UA-Log "  Credentials copied to clipboard." 'info'     # never the password: UA-Log also writes Session.log
         if ($copyGroupsSam) {
             UA-Log "  Groups copied from: $copyGroupsSam ($($copyGroupNames.Count) group(s))" 'info'
         }

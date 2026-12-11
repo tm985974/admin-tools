@@ -17,7 +17,7 @@ function Get-OpsReportCatalog {
     param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Platform)
     if (-not $script:OpsCatalog) {
         $script:OpsCatalog = @{}
-        try { $j = Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'ReportSections.json'); foreach ($p in 'AD', 'SCCM', 'Citrix', 'vCenter') { $script:OpsCatalog[$p] = @($j.$p) } } catch { }
+        try { $j = Read-OpsJson -Path (Join-Path ([string]$App.BuiltInDir) 'ReportSections.json'); foreach ($p in 'AD', 'SCCM', 'Citrix', 'vCenter') { $script:OpsCatalog[$p] = @($j.$p) } } catch { }
     }
     return @($script:OpsCatalog[$Platform])
 }

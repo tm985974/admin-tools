@@ -285,7 +285,7 @@ function Invoke-BulkOnboard {
 
             Write-OperationLog -Context $script:ToolsCtx -Action 'BULK-CREATE-USER' -Target $logon `
                 -Result 'OK' -Detail "DisplayName=$display OU=$ouDN"
-            Write-BulkLog "  OK  $logon  ($display)  pw: $pw" 'ok'
+            Write-BulkLog "  OK  $logon  ($display)" 'ok'     # never the password: this line is also written to Session.log
             $ok++
 
             # -- Add the new user to the cached Users list (no AD round trip) --

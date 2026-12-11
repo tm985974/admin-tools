@@ -18,7 +18,7 @@ function Get-OpsGlossary {
     param($App)
     if ($script:OpsGloss) { return $script:OpsGloss }
     $entries = @()
-    try { if ($App) { $j = Read-OpsJson -Path (Get-OpsPath -App $App 'Config' 'Glossary.json'); if ($j) { $entries = @($j.Terms | Where-Object { $_.Term }) } } } catch { }
+    try { if ($App) { $j = Read-OpsJson -Path (Join-Path ([string]$App.BuiltInDir) 'Glossary.json'); if ($j) { $entries = @($j.Terms | Where-Object { $_.Term }) } } } catch { }
     $index = @{}
     $exact = New-Object System.Collections.Generic.List[string]     # acronyms: case-sensitive (DR is not "dr")
     $loose = New-Object System.Collections.Generic.List[string]     # words: any case

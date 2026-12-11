@@ -52,17 +52,18 @@ Environment tab. Hand out `PDubPasteLite.exe`.
 
 ## Each user's own passwords
 
-Give users the **sealed** EXE (`PDubPasteLite.exe`) only. Whatever a user saves goes to *their*
-`%LOCALAPPDATA%\PDubPasteData\Settings\PasswordSlots.json`, encrypted for
-*their* Windows account. Nothing is written into the EXE or the source, users
-never see each other's slots, and a newer EXE (same name) keeps their
-settings.
+Give users the **sealed** EXE (`PDubPasteLite.exe`) only. Whatever a user saves goes to
+`Settings\PasswordSlots.json` beside that EXE (template 1.3), encrypted for
+*their* Windows account. It is the one settings file **never built into an EXE**:
+DPAPI only decrypts for that user on that PC, so the slots are entered once on
+each computer. Users never see each other's slots (another account cannot
+decrypt them), and a newer EXE (same name) keeps them.
 
 ## Security notes
 
 - Passwords are encrypted with Windows **DPAPI (CurrentUser)** and saved only in
-  `%LOCALAPPDATA%\PDubPasteData\Settings\PasswordSlots.json` - never on an
-  environment's shared path. Another user or machine can't decrypt that file.
+  `Settings\PasswordSlots.json` beside the EXE - never on an environment's shared
+  path and never built into an EXE. Another user or machine can't decrypt that file.
 - Saved passwords are **never loaded back into the form**; an empty box means
   "keep the saved one". In Type mode the plaintext only exists briefly in an
   unmanaged buffer that is zeroed after sending.

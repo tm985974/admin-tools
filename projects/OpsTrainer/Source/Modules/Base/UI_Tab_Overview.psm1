@@ -51,7 +51,7 @@ function Update-OpsStartPage {
         $doc.Bullet('One tab per technology, each with the same three pages: Tasks (what to learn and check), Questions (what to find out), Discovery (run the read-only inventory and read the report).')
         $doc.Bullet('Underlined words are technical terms - rest the mouse on one to see what it stands for and why it matters. General > Glossary lists them all.')
         $doc.Bullet('Everything says where it came from: DISCOVERED (by a discovery run, with date and computer) or ENTERED MANUALLY (by you).')
-        $doc.Bullet('All your data lives in the OpsTrainerData folder beside the EXE - copy the folder and it comes along. The Data tab makes encrypted packs to merge copies from other domains.')
+        $doc.Bullet('All your data lives in the Settings folder beside the EXE - copy the EXE with that folder and everything comes along. The Data tab makes encrypted packs to merge copies from other domains.')
         $State.Reader.Rtf = $doc.Text()
     }
     catch { $App.Log('ERROR', 'Start', $_.Exception.ToString()); $State.Reader.Text = "Could not build this page: $($_.Exception.Message)" }

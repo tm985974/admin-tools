@@ -2,6 +2,16 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.3.9 (2026-12-11)  Engine v1.2.1 -> v1.3.0: one Settings folder beside the EXEs
+  Changed : AppTemplate engine v1.2.1 -> v1.3.0: 8 file(s) replaced. Everything this
+            tool saves is now in Settings\ beside CommandLibraryDev.exe / CommandLibraryLite.exe (not
+            AppData), and building seals that folder into both EXEs. The first start
+            copies your old AppData settings there.
+  Changed : The library is in Settings\Library.json beside the EXE (built into the
+            EXEs), or on the environment's shared path when that is reachable (the
+            team's shared library, as before). Last-used Run values: Settings folder.
+  Note    : template v1.3.0  One Settings folder beside the EXEs, built into them; no AppData
+
 v1.3.8 (2026-12-03)  Engine synced v1.2.0 -> v1.2.1: opt-in portable data
   Changed : AppTemplate engine v1.2.0 -> v1.2.1 (Update Template): 2 file(s) replaced, 0 added, 0 removed.
   Note    : template v1.2.1  Opt-in portable data folder beside the EXE (Config/AppOptions.json)

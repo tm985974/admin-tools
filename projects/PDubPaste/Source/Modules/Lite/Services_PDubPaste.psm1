@@ -1,7 +1,7 @@
 # Services_PDubPaste.psm1   (LITE TIER)
 #
 # The engine behind PDubPaste:
-#   * 5 password slots, saved to <LocalAppData>\<app>\Settings\PasswordSlots.json.
+#   * 5 password slots, saved to <EXE folder>\Settings\PasswordSlots.json (never built into an EXE).
 #     Secrets are encrypted with Windows DPAPI (CurrentUser scope) - only the same
 #     Windows account on the same machine can decrypt them. They are always stored
 #     LOCALLY (never on an environment's shared path) and never written to a log.
@@ -541,14 +541,14 @@ function Test-PwHotkeyAllowed {
 }
 
 # ---------------------------------------------------------------------------
-# storage (always local AppData; DPAPI CurrentUser)
+# storage: the Settings folder beside the EXE (template 1.3); secrets DPAPI
+# CurrentUser. PasswordSlots.json is never built into an EXE (the engine and
+# Build-App.cmd skip it): DPAPI only decrypts for this Windows user on this PC.
 # ---------------------------------------------------------------------------
 function Get-PwStorePath {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App)
-    $dir = Join-Path ([string]$App.LocalAppData) 'Settings'
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    $path = Join-Path $dir 'PasswordSlots.json'
+    $path = Join-Path (Get-AppSettingsDir -App $App) 'PasswordSlots.json'
     if (-not (Test-Path -LiteralPath $path)) { Copy-PwLegacyStore -App $App -Target $path }
     return $path
 }
@@ -561,7 +561,7 @@ function Copy-PwLegacyStore {
     [CmdletBinding()]
     param([Parameter(Mandatory)] $App, [Parameter(Mandatory)] [string]$Target)
     try {
-        $parent = Split-Path -Parent ([string]$App.LocalAppData)
+        $parent = [Environment]::GetFolderPath('LocalApplicationData')
         if (-not $parent) { return }
         $legacy = Join-Path $parent 'PasswordPasterData\Settings\PasswordSlots.json'
         if ([string]::Equals($legacy, $Target, [StringComparison]::OrdinalIgnoreCase)) { return }

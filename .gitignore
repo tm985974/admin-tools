@@ -13,7 +13,11 @@
 /out/
 # Old source kept by ToolBox > Update > Apply update
 /_Backup/
-# Portable data folders (Config/AppOptions.json PortableData) beside a developer EXE.
-# Discovery output holds account names, IPs and host names - never commit it.
+# Each tool's Settings folder beside its EXEs (template 1.3): what the apps save -
+# keys, server names, Ops Trainer's discovery output (account names, IPs). Your
+# build computer's copy is what gets built into the EXEs; never commit it.
+/projects/*/Settings/
+/template/Settings/
+# Template 1.2 portable data folder (copied into Settings on the first 1.3 start).
 /projects/OpsTrainer/OpsTrainerData/
 *.opspack

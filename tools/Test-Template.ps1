@@ -32,17 +32,17 @@ function Warn([string]$m) { $script:warnings++; Write-Finding warning $m }
 # Files in Modules/Base that every project owns itself (see TEMPLATE_FILES.txt header).
 $projectOwnedBase = @('Modules/Base/UI_Register-Tabs.psm1', 'Modules/Base/UI_Tab_Overview.psm1')
 
-# Template 1.1 folder layout: at the top of a project only the EXEs, Build-App.cmd and
-# the sub folders. (Build\, Archive\, Update\ and the EXEs are local only - not in git.)
-$allowedTop = @('Build-App.cmd', 'Source', 'Build', 'Archive', 'Update')
+# Folder layout: at the top of a project only the EXEs, Build-App.cmd and the sub folders.
+# (Settings\, Build\, Archive\, Update\ and the EXEs are local only - not in git.)
+$allowedTop = @('Build-App.cmd', 'Source', 'Settings', 'Build', 'Archive', 'Update')
 function Test-Layout([string]$Root, [string]$Label) {
     if (-not (Test-Path (Join-Path $Root 'Source') -PathType Container)) { Err "${Label}: no Source folder (template 1.1 layout: the source lives in Source\)"; return }
-    # Portable data (template 1.2.1, Config/AppOptions.json): <AppDataFolder> beside the developer EXE - local only.
+    # A template 1.2 portable data folder (<AppDataFolder>) may still sit beside the EXEs - local only.
     $dataDir = ''
-    try { if (Test-Path (Join-Path $Root 'Source/Config/AppOptions.json')) { $dataDir = ([System.IO.File]::ReadAllText((Join-Path $Root 'Source/AppIdentity.json')) | ConvertFrom-Json).AppDataFolder } } catch { }
+    try { $dataDir = ([System.IO.File]::ReadAllText((Join-Path $Root 'Source/AppIdentity.json')) | ConvertFrom-Json).AppDataFolder } catch { }
     foreach ($i in Get-ChildItem -LiteralPath $Root -Force) {
         if ($allowedTop -contains $i.Name -or $i.Name -like '*.exe' -or ($dataDir -and $i.Name -eq $dataDir)) { continue }
-        Err "${Label}: '$($i.Name)' is at the top of the project folder - only the EXEs, Build-App.cmd and Source\ / Build\ / Archive\ / Update\ belong there (move it into Source\)"
+        Err "${Label}: '$($i.Name)' is at the top of the project folder - only the EXEs, Build-App.cmd and Source\ / Settings\ / Build\ / Archive\ / Update\ belong there (move it into Source\)"
     }
 }
 
