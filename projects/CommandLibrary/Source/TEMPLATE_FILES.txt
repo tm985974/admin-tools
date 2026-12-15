@@ -1,4 +1,4 @@
-# TEMPLATE_FILES.txt -- files owned by AppTemplate v1.3.0
+# TEMPLATE_FILES.txt -- files owned by AppTemplate v1.3.1
 #
 # Every project carries these files UNCHANGED (same bytes as the template).
 # AppHost.cs has no project-specific lines: the project's names are in the
@@ -19,7 +19,7 @@
 # Paths are package paths: on disk each file is in Source\, except Build-App.cmd,
 # which is in the project folder itself (template 1.1 layout).
 #
-88a3f34d531b7700316898b1f98ed4da1c0044cbf5cc9b3fefc7b984aa37558f  AppHost.cs
+e98a6396522b2837bd25e7ede59811987062c7c2a06b84489d60a01011cf7547  AppHost.cs
 7d05db01fc8b2adaf2f91a6b2c7850d60831cd29505cd5af158481549edaaf2b  Build-App.cs
 629186be25f8a34958ea173da8538422f70f0550c4de2bf780b1e1d45fb6f569  Build-App.cmd
 cf7def3575d621a293b2dab4bbf3523b91e97213cff12d5618d49050efda0941  _AppLauncher.ps1

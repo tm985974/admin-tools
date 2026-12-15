@@ -1,6 +1,6 @@
-# Compiles every project's developer EXE on Windows to prove the source builds.
+# Compiles every project's developer AND Lite (sealed) EXE on Windows to prove the source builds.
 # Nothing is published: developer EXEs contain the source. Make sealed EXEs with
-# Build Sealed on your machine and attach them to a GitHub Release if you want.
+# Build Lite on your machine and attach them to a GitHub Release if you want.
 # Runs on code changes pushed to main, or by hand (Actions > Build > Run workflow).
 name: Build
 
@@ -29,6 +29,18 @@ jobs:
           - projects\ToolBox
     steps:
       - uses: actions/checkout@v4
-      - name: Build developer EXE (no Lite)
-        shell: cmd
-        run: call "${{ matrix.folder }}\Build-App.cmd" -NoLite -NoPause -Output "%RUNNER_TEMP%\App.exe"
+      - name: Build developer and Lite EXE
+        shell: pwsh
+        run: |
+          # Throwaway Lite passwords (CI only): the sealed build compiles AppHost.cs
+          # with SEALED defined, so it must be built here too, not only the Dev EXE.
+          $env:APPTEMPLATE_LITE_USER  = [guid]::NewGuid().ToString('N')
+          $env:APPTEMPLATE_LITE_ADMIN = [guid]::NewGuid().ToString('N')
+          $out = Join-Path $env:RUNNER_TEMP 'exe'
+          New-Item -ItemType Directory -Path $out -Force | Out-Null
+          $id = Get-Content (Join-Path '${{ matrix.folder }}' 'Source/AppIdentity.json') -Raw | ConvertFrom-Json
+          & cmd.exe /c "`"${{ matrix.folder }}\Build-App.cmd`" -NoPause -Output `"$out\$($id.ExeName)Dev.exe`""
+          foreach ($n in "$($id.ExeName)Dev.exe", "$($id.ExeName)Lite.exe") {
+            if (-not (Test-Path (Join-Path $out $n))) { throw "$n was not built" }
+          }
+          Get-ChildItem $out -Filter *.exe | ForEach-Object { Write-Host "$($_.Name)  $([math]::Round($_.Length / 1KB)) KB" }

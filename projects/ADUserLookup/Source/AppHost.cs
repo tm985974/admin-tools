@@ -1059,7 +1059,7 @@ namespace AppTemplate
             try
             {
                 string appData  = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppDataFolder);
-                string portable = Path.Combine(ExeDir(), AppDataFolder);
+                string portable = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), AppDataFolder);   // not ExeDir(): that is developer-only
                 var envSources = new List<string>();
 #if !SEALED
                 envSources.Add(Path.Combine(SourceDir(), "Config", "Environments.json"));
