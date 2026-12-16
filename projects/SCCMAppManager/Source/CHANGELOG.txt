@@ -2,6 +2,18 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.0 (2026-12-16)  Deploy to production; "this version or newer" detection
+  Added   : Software tab > right-click > Deploy to production...: the previous version's
+            deployments (test collections left out) for the new version, collections with
+            a version in their name swapped for <name> Installed / Not Installed, new
+            software as Available to all or Licensed, missing collections created (admin),
+            older versions' production deployments deleted (admin). Collections are not
+            changed by an update.
+  Added   : Create Application Update: "Detect this version or newer" (on by default for
+            the standard detection script).
+  Added   : Environment > SCCM Site: test collections folder, everyone collection, folder
+            for new collections, production deadline (days).
+
 v1.1.2 (2026-12-16)  Deploy: times stored as typed
   Fixed   : Deploy... stored the available time and deadline shifted by the UTC offset
             (5:22 PM local showed as 12:22 AM the next day): New-CMApplicationDeployment

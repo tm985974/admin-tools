@@ -210,7 +210,13 @@ function New-SamUpdateDialog {
     $btnCreate = New-SamButton 'Create' 120 $global:SamClrGood
     $btnCancel = New-SamButton 'Cancel' 100
     $btnCancel.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $foot.Controls.AddRange(@($btnCreate, $btnCancel, $chkSup, $chkDist))
+    $chkNewer = New-Object System.Windows.Forms.CheckBox
+    $chkNewer.Text = 'Detect this version or newer'
+    $chkNewer.AutoSize = $true; $chkNewer.Margin = New-Object System.Windows.Forms.Padding(6, 8, 12, 0)
+    $chkNewer.Checked = [bool]$Plan.OrNewer
+    $chkNewer.Enabled = [bool]($Plan.DetectIsTemplate -and (Test-SamDetectionCanOrNewer $Plan.OldDetection))
+    $foot.Controls.AddRange(@($btnCreate, $btnCancel, $chkNewer, $chkSup, $chkDist))
+    $st.OrNewer = $chkNewer
     $dlg.CancelButton = $btnCancel
     $st.Supersede = $chkSup; $st.Distribute = $chkDist; $st.CreateButton = $btnCreate
 
@@ -254,6 +260,7 @@ function New-SamUpdateDialog {
         foreach ($k in @($st.Boxes.Keys)) { $P.$k = $st.Boxes[$k].Text }
         $P.NewVersion = ([string]$P.NewVersion).Trim(); $P.DetectVersion = ([string]$P.DetectVersion).Trim()
         $P.Supersede = [bool]$st.Supersede.Checked
+        $P.OrNewer = [bool]($st.OrNewer.Checked -and $st.OrNewer.Enabled)
         $P.Distribute = [bool]($st.Distribute.Checked -and $st.Distribute.Enabled)
     }.GetNewClosure()
     $st.Refresh = {
@@ -285,6 +292,15 @@ function New-SamUpdateDialog {
         return ($errs -eq 0)
     }.GetNewClosure()
 
+    $chkNewer.Add_CheckedChanged({
+        if ($st.Loading) { return }
+        Invoke-SamSafe 'Detect this version or newer' {
+            & $st.Collect
+            $st.Plan.Detection = Get-SamProposedDetection $st.Plan
+            $st.Boxes['Detection'].Text = ConvertTo-SamCrLf ([string]$st.Plan.Detection)
+            [void](& $st.Refresh)
+        }
+    }.GetNewClosure())
     $btnApply.Add_Click({ Invoke-SamSafe 'Apply version' { & $st.Apply } }.GetNewClosure())
     $btnCreate.Add_Click({
         Invoke-SamSafe 'Create' {

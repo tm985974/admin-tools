@@ -108,7 +108,7 @@ function Get-SamSettings {
         EnvLabel    = [string](Get-SamRecordValue $Record 'Label' '')
         SiteCode    = $site
     }
-    foreach ($k in @('SiteServer', 'LocalRoot', 'RepositoryPath', 'IconsPath', 'TestCollection', 'DPGroup')) {
+    foreach ($k in @('SiteServer', 'LocalRoot', 'RepositoryPath', 'IconsPath', 'TestCollection', 'DPGroup', 'TestFolder', 'LimitingCollection', 'CollectionFolder')) {
         $v = ([string](Get-SamRecordValue $Record $k '')).Trim()
         if (-not $v -and $useLegacy) {
             $lk = if ($k -eq 'LocalRoot') { 'LocalRootOverride' } else { $k }
@@ -119,6 +119,9 @@ function Get-SamSettings {
     $t = 8; [void][int]::TryParse([string](Get-SamRecordValue $Record 'RobocopyThreads' '8'), [ref]$t)
     if ($t -lt 1) { $t = 8 }; if ($t -gt 128) { $t = 128 }
     $s['RobocopyThreads'] = $t
+    if (-not $s['TestFolder']) { $s['TestFolder'] = 'Testing' }
+    $dd = 3; [void][int]::TryParse([string](Get-SamRecordValue $Record 'DeadlineDays' '3'), [ref]$dd)
+    if ($dd -lt 0) { $dd = 3 }; $s['DeadlineDays'] = $dd
     $rl = Get-SamRecordValue $Record 'ReloadOnTabSelect' $true
     $s['ReloadOnTabSelect'] = ([string]$rl -ne 'False' -and [string]$rl -ne '0')
     $s['LocalRootResolved'] = Resolve-SamLocalRoot -Value $s['LocalRoot']

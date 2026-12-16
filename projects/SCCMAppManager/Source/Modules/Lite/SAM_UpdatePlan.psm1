@@ -147,6 +147,37 @@ function Set-SamDetectionVersion {
         { param($m) $m.Groups[1].Value + $Version + $m.Groups[3].Value })
 }
 
+# "This version or newer": the standard script's exact  $dv -eq $displayversion  becomes a
+# [version] comparison (a version that is not a plain number falls back to the exact match).
+# Newer versions (a browser that updated itself) then count as installed - no downgrade.
+function Test-SamDetectionOrNewer {
+    param([string]$ScriptText)
+    return ([string]$ScriptText -match '\[version\]\s*\$dv\s*-ge\s*\[version\]\s*\$displayversion')
+}
+function Test-SamDetectionCanOrNewer {
+    param([string]$ScriptText)
+    return ((Test-SamDetectionOrNewer $ScriptText) -or ([string]$ScriptText -match '\$dv\s+-eq\s+\$displayversion'))
+}
+function Set-SamDetectionOrNewer {
+    param([string]$ScriptText)
+    $t = [string]$ScriptText
+    if (Test-SamDetectionOrNewer $t) { return $t }
+    $t = [regex]::Replace($t, '\$dv\s+-eq\s+\$displayversion',
+        { param($m) '$(try { [version]$dv -ge [version]$displayversion } catch { $dv -eq $displayversion })' })
+    $t = [regex]::Replace($t, '(?im)^(\s*\$displayversion\s*=[^#\r\n]*)#\s*exact match',
+        { param($m) $m.Groups[1].Value + '# this version or newer' })
+    return $t
+}
+
+# The detection script for the plan's detection version (and the "or newer" choice).
+function Get-SamProposedDetection {
+    param($Plan)
+    if (-not $Plan.DetectIsTemplate) { return (Edit-SamTextAllKinds $Plan.OldDetection (Get-SamReplaceKinds -Plan $Plan -Target 'Detection')) }
+    $d = Set-SamDetectionVersion $Plan.OldDetection $Plan.DetectVersion
+    if ($Plan.OrNewer) { $d = Set-SamDetectionOrNewer $d }
+    return $d
+}
+
 # ---------------- replacements ----------------
 
 # The replacements for a plan, in the order they are applied: ProductCode, file name, versions.
@@ -335,7 +366,6 @@ function Update-SamPlanProposals {
     param($Plan)
     $P = $Plan
     $cmdKinds = Get-SamReplaceKinds -Plan $P -Target 'Commands'
-    $detKinds = Get-SamReplaceKinds -Plan $P -Target 'Detection'
     $P.NewName = Get-SamProposedAppName -OldName $P.OldName -OldVersions $P.OldVersions -NewVersion $P.NewVersion -BaseName $P.BaseName
     $dtn = Get-SamProposedAppName -OldName $P.OldDtName -OldVersions $P.OldVersions -NewVersion $P.NewVersion -BaseName ''
     $P.NewDtName = $(if ($dtn -and $dtn -ne ("$($P.OldDtName) $($P.NewVersion)").Trim()) { $dtn } else { $P.NewName })
@@ -343,8 +373,7 @@ function Update-SamPlanProposals {
     $P.Install   = Edit-SamTextAllKinds $P.OldInstall $cmdKinds
     $P.Uninstall = Edit-SamTextAllKinds $P.OldUninstall $cmdKinds
     $P.Repair    = Edit-SamTextAllKinds $P.OldRepair $cmdKinds
-    if ($P.DetectIsTemplate) { $P.Detection = Set-SamDetectionVersion $P.OldDetection $P.DetectVersion }
-    else { $P.Detection = Edit-SamTextAllKinds $P.OldDetection $detKinds }
+    $P.Detection = Get-SamProposedDetection $P
     Update-SamPlanHits $P
 }
 
@@ -503,6 +532,7 @@ function New-SamUpdatePlan {
         OldContent = $oldContent; RepositoryPath = $(if ($S) { [string]$S.Settings.RepositoryPath } else { '' })
         OldInstall = [string]$dt.InstallCommand; OldUninstall = [string]$dt.UninstallCommand; OldRepair = [string]$dt.RepairCommand
         OldDetection = $oldDetection; OldDetectVersion = $oldDetectVer; DetectIsTemplate = [bool]$oldDetectVer
+        OrNewer = [bool]($oldDetectVer -and (Test-SamDetectionCanOrNewer $oldDetection))
         OldCode = $oldCode; NewCode = [string]$inst.ProductCode
         Launcher = $found.Launcher; OldInstallerRel = $found.OldInstaller
         OldInstallerName = $(if ($found.OldInstaller) { [IO.Path]::GetFileName($found.OldInstaller) } else { '' })

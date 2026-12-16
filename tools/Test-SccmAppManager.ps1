@@ -27,7 +27,7 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     else { $script:fail++; Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red; if ($env:GITHUB_ACTIONS) { Write-Host "::error::$Name $Detail" } }
 }
 
-foreach ($m in 'Base\Services_Commands', 'Lite\SAM_Log', 'Lite\SAM_Helpers', 'Lite\SAM_Ui', 'Lite\SAM_Grid', 'Lite\SAM_Export', 'Lite\SAM_CopyEnv', 'Lite\SAM_Deploy', 'Lite\SAM_AppCreate', 'Lite\SAM_UpdatePlan', 'Lite\SAM_UpdateWizard') {
+foreach ($m in 'Base\Services_Commands', 'Lite\SAM_Log', 'Lite\SAM_Helpers', 'Lite\SAM_Ui', 'Lite\SAM_Grid', 'Lite\SAM_Export', 'Lite\SAM_CopyEnv', 'Lite\SAM_Deploy', 'Lite\SAM_AppCreate', 'Lite\SAM_UpdatePlan', 'Lite\SAM_UpdateWizard', 'Lite\SAM_Production') {
     $text = [System.IO.File]::ReadAllText((Join-Path $src "Modules\$m.psm1"))
     New-Module -Name (Split-Path $m -Leaf) -ScriptBlock ([scriptblock]::Create($text)) | Import-Module -Global -Force
 }
@@ -83,6 +83,7 @@ $displayname    = "Google Chrome"     # substring match (LIKE)
 $displayversion = "130.0.6723.70"        # exact match
 # =====================================
 $uninstallPaths = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+      if ($dn -like $namePat -and $dv -eq $displayversion) {
 '@
 $oldCode = '{11111111-2222-3333-4444-555555555555}'
 $newCode = '{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}'
@@ -238,6 +239,128 @@ $ui = New-SamUpdateDialog -Plan $plan
 Check 'LF-only detection script shown one line per line' ($ui.State.Boxes['Detection'].Lines.Count -ge 5 -and $ui.State.Boxes['Detection'].Text.Contains("`r`n"))
 Check 'CR LF conversion' ((ConvertTo-SamCrLf "a`nb`r`nc`rd") -eq "a`r`nb`r`nc`r`nd")
 Check 'references grid filled' ($ui.State.RefsGrid.Rows.Count -eq @($plan.Hits).Count -and $ui.State.Tabs.TabPages[2].Text -like '3. References (*')
+$ui.Form.Dispose()
+
+# ---------------- "this version or newer" detection ----------------
+Write-Host 'Detection: this version or newer'
+$expr = '$(try { [version]$dv -ge [version]$displayversion } catch { $dv -eq $displayversion })'
+$on = Set-SamDetectionOrNewer $detectTemplate
+Check 'comparison replaced, comment updated' ($on.Contains($expr) -and $on.Contains('# this version or newer') -and -not $on.Contains('$dv -eq $displayversion)'))
+Check 'applied once only' ((Set-SamDetectionOrNewer $on) -eq $on)
+$cmp = [scriptblock]::Create($expr)
+$displayversion = '140.17.0'
+$dv = '140.18.0'; $r1 = & $cmp
+$dv = '140.9.0';  $r2 = & $cmp
+$dv = '140.17.0'; $r3 = & $cmp
+$dv = '141.0';    $r4 = & $cmp
+$displayversion = '8.6 build 12'; $dv = '8.6 build 12'; $r5 = & $cmp
+Check 'newer counts as installed, older does not, numbers not text' ($r1 -and -not $r2 -and $r3 -and $r4) "$r1 $r2 $r3 $r4"
+Check 'non-numeric version falls back to exact match' ([bool]$r5)
+Check 'Chrome plan: or newer on by default' ($plan.OrNewer -and $plan.Detection.Contains('[version]$dv -ge'))
+$ui = New-SamUpdateDialog -Plan $plan
+$ui.State.OrNewer.Checked = $false
+Check 'untick -> exact match again' (-not $plan.OrNewer -and -not $ui.State.Boxes['Detection'].Text.Contains('[version]') -and (Get-SamDetectionVersion $plan.Detection) -eq $plan.DetectVersion)
+$ui.State.OrNewer.Checked = $true
+Check 'tick -> or newer again' ($ui.State.Boxes['Detection'].Text.Contains('[version]$dv -ge'))
+$ui.Form.Dispose()
+Check 'non-standard detection: option off' (-not $plan2.OrNewer)
+
+# ---------------- Deploy to production ----------------
+Write-Host 'Deploy to production'
+function New-Coll($Name, $Folder = '', $Type = 'Device') { [pscustomobject]@{ Name = $Name; ID = 'T01' + ('{0:X5}' -f (Get-Random -Maximum 99999)); Type = $Type; Members = 5; Folder = $Folder } }
+function New-App($Name, $Base, $Ver) { [pscustomobject]@{ Name = $Name; BaseName = $Base; NameVersion = $Ver; Version = $Ver; Retired = $false } }
+function New-Dep($App, $Coll, $Purpose) { [pscustomobject]@{ AssignmentID = [string](Get-Random -Minimum 1000 -Maximum 99999); AppName = $App; Collection = $Coll; Purpose = $Purpose } }
+$colls = @((New-Coll 'Firefox Installed' 'Vulnerabilities'), (New-Coll 'Firefox Not Installed' 'Vulnerabilities'), (New-Coll 'Firefox ESR != 140.13.0' 'Vulnerabilities'),
+    (New-Coll 'Test Lab'), (New-Coll 'Pilot PCs' 'Testing'), (New-Coll 'All Workstations' 'Master Collections'), (New-Coll 'Visio Available' 'Software'), (New-Coll 'All Users' '' 'User'))
+$apps = @((New-App 'Firefox ESR 140.13.0' 'Firefox ESR' '140.13.0'), (New-App 'Firefox ESR 140.17.0' 'Firefox ESR' '140.17.0'), (New-App 'Visio 2024' 'Visio' '2024'), (New-App 'Zoom 6.1' 'Zoom' '6.1'))
+$deps = @((New-Dep 'Firefox ESR 140.13.0' 'Firefox ESR != 140.13.0' 'Required'), (New-Dep 'Firefox ESR 140.13.0' 'Firefox Not Installed' 'Available'),
+    (New-Dep 'Firefox ESR 140.13.0' 'Test Lab' 'Required'), (New-Dep 'Firefox ESR 140.13.0' 'Pilot PCs' 'Available'), (New-Dep 'Firefox ESR 140.17.0' 'Test Lab' 'Required'))
+$cache = @{ Loaded = $true; Collections = $colls; CollectionsByName = @{}; AppsByName = @{}; AppsByBase = @{}; Assignments = $deps; DeployedTo = @{}; FolderPaths = @() }
+foreach ($c in $colls) { $cache.CollectionsByName[$c.Name] = $c }
+foreach ($a in $apps) { $cache.AppsByName[$a.Name] = $a; if (-not $cache.AppsByBase.ContainsKey($a.BaseName)) { $cache.AppsByBase[$a.BaseName] = New-Object System.Collections.ArrayList }; [void]$cache.AppsByBase[$a.BaseName].Add($a) }
+foreach ($d in $deps) { if (-not $cache.DeployedTo.ContainsKey($d.AppName)) { $cache.DeployedTo[$d.AppName] = @{} }; $cache.DeployedTo[$d.AppName][$d.Collection] = $true }
+$global:SAM.Cache = $cache
+$global:SAM.Settings.TestCollection = 'Test Lab'; $global:SAM.Settings.TestFolder = 'Testing'
+$global:SAM.Settings.LimitingCollection = 'All Workstations'; $global:SAM.Settings.CollectionFolder = 'Vulnerabilities'; $global:SAM.Settings.DeadlineDays = 3
+
+Check 'versioned collection names spotted' ((Test-SamVersionedName 'Firefox ESR != 140.17.0') -and (Test-SamVersionedName 'Adobe Reader DC = 26.001.21431') -and -not (Test-SamVersionedName 'Firefox Installed'))
+Check 'product names shortened' ((@(Get-SamProductNames 'Firefox ESR') -join '|') -eq 'Firefox ESR|Firefox')
+Check 'test collections: setting + Testing folder' ((Get-SamTestCollectionSet).ContainsKey('Pilot PCs') -and (Get-SamTestCollectionSet).ContainsKey('Test Lab') -and -not (Get-SamTestCollectionSet).ContainsKey('Firefox Installed'))
+
+# not admin
+$pp = New-SamProductionPlan -App $cache.AppsByName['Firefox ESR 140.17.0'] -DisplayName 'Firefox'
+Check 'copied from the previous version' ($pp.Mode -eq 'Previous' -and $pp.Previous -eq 'Firefox ESR 140.13.0')
+Check 'versioned Required collection swapped for Firefox Installed' (@($pp.Rows | Where-Object { $_.Purpose -eq 'Required' -and $_.Collection -eq 'Firefox Installed' -and $_.Status -eq 'exists' }).Count -eq 1) (($pp.Rows | ForEach-Object { "$($_.Purpose)>$($_.Collection)>$($_.Status)" }) -join '; ')
+Check 'Available kept, test collections left out' (@($pp.Rows).Count -eq 2 -and @($pp.Rows | Where-Object { $_.Collection -eq 'Firefox Not Installed' }).Count -eq 1)
+Check 'older production deployments listed (not test ones)' (@($pp.Removes).Count -eq 2 -and -not @($pp.Removes | Where-Object { $_.Collection -in 'Test Lab', 'Pilot PCs' }).Count)
+Check 'test deployment seen' ($pp.TestDeployed)
+$ck = @(Get-SamProductionChecks -Plan $pp)
+Check 'not admin: no errors, warning about old deployments' (-not @($ck | Where-Object { $_.Level -eq 'Error' }).Count -and @($ck | Where-Object { $_.Text -like '*admin password*' }).Count -eq 1)
+Check 'not admin: no deletes in the command text' (-not (Get-SamProductionCommandText -Plan $pp).Contains('Remove-CMApplicationDeployment'))
+
+# admin
+function global:Invoke-SamRemoveDeployments { param($Deployments) }
+$pp = New-SamProductionPlan -App $cache.AppsByName['Firefox ESR 140.17.0'] -DisplayName 'Firefox'
+$code = Get-SamProductionCommandText -Plan $pp
+Check 'command text: two deployments, two deletes, no new collections' ((([regex]::Matches($code, 'New-CMApplicationDeployment @dp')).Count -eq 2) -and (([regex]::Matches($code, 'Remove-CMApplicationDeployment')).Count -eq 2) -and -not $code.Contains('New-CMDeviceCollection'))
+$o = @(Get-SamProductionOpts $pp)
+Check 'Required gets the deadline in 3 days, Available none' ((@($o | Where-Object { $_.Purpose -eq 'Required' })[0].DeadlineTime - @($o)[0].AvailableTime).TotalDays -eq 3 -and $null -eq @($o | Where-Object { $_.Purpose -eq 'Available' })[0].DeadlineTime)
+
+# new software, admin
+$pv = New-SamProductionPlan -App $cache.AppsByName['Visio 2024']
+Check 'new software, available to all: Installed + Not Installed created, manual Available found' ($pv.Mode -eq 'New' -and
+    @($pv.Rows | Where-Object { $_.Collection -eq 'Visio Installed' -and $_.Status -eq 'will be created' -and $_.Purpose -eq 'Required' }).Count -eq 1 -and
+    @($pv.Rows | Where-Object { $_.Collection -eq 'Visio Not Installed' -and $_.Status -eq 'will be created' }).Count -eq 1 -and
+    @($pv.Rows | Where-Object { $_.Collection -eq 'Visio Available' -and $_.Status -eq 'exists' }).Count -eq 1)
+$code = Get-SamProductionCommandText -Plan $pv
+Check 'query / include / exclude / folder in the command text' ($code.Contains('ProductName like "%Visio%"') -and $code.Contains("-IncludeCollectionName 'All Workstations'") -and $code.Contains("-ExcludeCollectionName 'Visio Installed'") -and $code.Contains("'T01:\DeviceCollection\Vulnerabilities'"))
+Check 'Installed created before Not Installed' ($code.IndexOf("New-CMDeviceCollection -Name 'Visio Installed'") -lt $code.IndexOf("New-CMDeviceCollection -Name 'Visio Not Installed'") -and $code.IndexOf("New-CMDeviceCollection -Name 'Visio Installed'") -ge 0)
+$pv.Access = 'Licensed'; Set-SamProductionNewRows $pv
+Check 'licensed: Required Installed + Available manual only' (@($pv.Rows).Count -eq 2 -and @($pv.Rows | Where-Object { $_.Collection -eq 'Visio Available' -and $_.Purpose -eq 'Available' }).Count -eq 1 -and @(Get-SamProductionCreates $pv).Count -eq 1)
+$pv.Everyone = 'All Users'
+Check 'a user collection as everyone is refused' (@(Get-SamProductionChecks -Plan $pv | Where-Object { $_.Level -eq 'Error' -and $_.Text -like '*everyone*' }).Count -eq 1)
+
+$pz = New-SamProductionPlan -App $cache.AppsByName['Zoom 6.1']
+$pz.Prefix = 'Zoom Client'; Update-SamProductionStatus $pz
+Check 'prefix renames the new collections' (@($pz.Rows | Where-Object { $_.Collection -eq 'Zoom Client Installed' }).Count -eq 1 -and @($pz.Rows | Where-Object { $_.Collection -eq 'Zoom Client Not Installed' }).Count -eq 1)
+Check 'no test deployment -> warning' (@(Get-SamProductionChecks -Plan $pz | Where-Object { $_.Text -like '*not deployed to a test*' }).Count -eq 1)
+
+# running it (SCCM calls stubbed): collections, then deployments, then deletes
+$global:Calls = New-Object System.Collections.ArrayList
+function global:Invoke-SamCM { param($__CmBlock) & $__CmBlock }
+foreach ($f in 'New-CMDeviceCollection', 'New-CMSchedule', 'Add-CMDeviceCollectionQueryMembershipRule', 'Add-CMDeviceCollectionIncludeMembershipRule', 'Add-CMDeviceCollectionExcludeMembershipRule', 'Move-CMObject', 'Get-CMDeviceCollection', 'Remove-CMApplicationDeployment') {
+    Set-Item -Path "function:global:$f" -Value ([scriptblock]::Create("[void]`$global:Calls.Add('$f ' + (`$args -join ' ')); 'x'"))
+}
+function global:Get-SamSmsData { param($Query) $null }
+$global:DeployOk = $true
+function global:Invoke-SamDeployApp { param($AppName, $Opt) [void]$global:Calls.Add("Deploy $($Opt.Purpose) $($Opt.CollectionName)"); return $global:DeployOk }
+$pv = New-SamProductionPlan -App $cache.AppsByName['Visio 2024']
+Check 'run: ok' ([bool](Invoke-SamProductionPlan -Plan $pv))
+$seq = @($global:Calls)
+$iColl = [array]::IndexOf($seq, @($seq | Where-Object { $_ -like 'New-CMDeviceCollection*Visio Not Installed*' })[0])
+$iDep = [array]::IndexOf($seq, @($seq | Where-Object { $_ -like 'Deploy *' })[0])
+Check 'run: collections made before deploying' ($iColl -ge 0 -and $iDep -gt $iColl) ($seq -join ' | ')
+Check 'run: three deployments' (@($seq | Where-Object { $_ -like 'Deploy *' }).Count -eq 3)
+$global:Calls.Clear()
+$pp = New-SamProductionPlan -App $cache.AppsByName['Firefox ESR 140.17.0'] -DisplayName 'Firefox'
+[void](Invoke-SamProductionPlan -Plan $pp)
+$seq = @($global:Calls)
+Check 'run: old deployments deleted after the new ones' (@($seq | Where-Object { $_ -like 'Remove-CMApplicationDeployment*' }).Count -eq 2 -and [array]::IndexOf($seq, @($seq | Where-Object { $_ -like 'Remove-*' })[0]) -gt [array]::IndexOf($seq, @($seq | Where-Object { $_ -like 'Deploy *' })[-1])) ($seq -join ' | ')
+$global:Calls.Clear(); $global:DeployOk = $false
+Check 'run: a failed deployment keeps the old ones' (-not (Invoke-SamProductionPlan -Plan $pp) -and -not @($global:Calls | Where-Object { $_ -like 'Remove-*' }).Count)
+$global:DeployOk = $true
+
+# the window
+$pv = New-SamProductionPlan -App $cache.AppsByName['Visio 2024']
+$ui = New-SamProductionDialog -Plan $pv
+$st = $ui.State
+Check 'window built, every device collection in the dropdown' ($st.Everyone.Items.Count -eq 7 -and $st.Everyone.Text -eq 'All Workstations' -and $st.Grid.Rows.Count -eq 3)
+Check 'Deploy allowed' ([bool](& $st.TryDeploy)) $st.ChecksBox.Text
+$st.Everyone.Text = ''
+Check 'Deploy refused without the everyone collection' (-not (& $st.TryDeploy))
+$st.Everyone.Text = 'All Workstations'
+& $st.SetAccess 'Licensed'
+Check 'licensed in the window: two rows' ($st.Grid.Rows.Count -eq 2 -and $pv.Access -eq 'Licensed')
 $ui.Form.Dispose()
 
 Write-Host ''

@@ -23,6 +23,10 @@ function Register-SamEnvironmentPage {
             @{ Key = 'IconsPath';      Caption = 'Icons folder';                     Width = 520; Browse = $true },
             @{ Key = 'TestCollection'; Caption = 'Default test collection';          Width = 300; Browse = $false },
             @{ Key = 'DPGroup';        Caption = 'Distribution point group';         Width = 300; Browse = $false },
+            @{ Key = 'TestFolder';     Caption = 'Test collections folder';          Width = 300; Browse = $false },
+            @{ Key = 'LimitingCollection'; Caption = 'Everyone collection (new collections)'; Width = 300; Browse = $false },
+            @{ Key = 'CollectionFolder'; Caption = 'Folder for new collections';     Width = 300; Browse = $false },
+            @{ Key = 'DeadlineDays';   Caption = 'Production deadline (days)';       Width = 80;  Browse = $false },
             @{ Key = 'RobocopyThreads'; Caption = 'Robocopy threads (/MT)';          Width = 80;  Browse = $false })
         foreach ($f in $fields) {
             $l = New-Object System.Windows.Forms.Label
@@ -103,6 +107,8 @@ function Register-SamEnvironmentPage {
                 param($Record)
                 foreach ($k in @($boxes.Keys)) { $boxes[$k].Text = [string](Get-SamRecordValue $Record $k '') }
                 if (-not $boxes['RobocopyThreads'].Text) { $boxes['RobocopyThreads'].Text = '8' }
+                if (-not $boxes['TestFolder'].Text) { $boxes['TestFolder'].Text = 'Testing' }
+                if (-not $boxes['DeadlineDays'].Text) { $boxes['DeadlineDays'].Text = '3' }
                 $rl = Get-SamRecordValue $Record 'ReloadOnTabSelect' $true
                 $chkReload.Checked = ([string]$rl -ne 'False' -and [string]$rl -ne '0')
                 $lblResult.Text = ''
@@ -115,6 +121,7 @@ function Register-SamEnvironmentPage {
                 foreach ($k in @($boxes.Keys)) { $h[$k] = $boxes[$k].Text.Trim() }
                 $h['SiteCode'] = $h['SiteCode'].ToUpper()
                 $n = 0; if ([int]::TryParse($h['RobocopyThreads'], [ref]$n)) { $h['RobocopyThreads'] = $n }
+                $n = 0; if ([int]::TryParse($h['DeadlineDays'], [ref]$n)) { $h['DeadlineDays'] = $n }
                 $h['ReloadOnTabSelect'] = [bool]$chkReload.Checked
                 return $h
             }.GetNewClosure()
@@ -124,6 +131,7 @@ function Register-SamEnvironmentPage {
                 if ($sc -and $sc -notmatch '^[A-Za-z0-9]{3}$') { return 'The site code is three letters / digits (for example A30).' }
                 $n = 0
                 if (-not [int]::TryParse($boxes['RobocopyThreads'].Text.Trim(), [ref]$n) -or $n -lt 1 -or $n -gt 128) { return 'Robocopy threads must be a whole number from 1 to 128.' }
+                if (-not [int]::TryParse($boxes['DeadlineDays'].Text.Trim(), [ref]$n) -or $n -lt 0 -or $n -gt 90) { return 'Production deadline must be a whole number of days from 0 to 90.' }
                 return ''
             }.GetNewClosure()
         }

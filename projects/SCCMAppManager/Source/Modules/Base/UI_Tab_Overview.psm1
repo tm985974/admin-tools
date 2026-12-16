@@ -50,6 +50,15 @@ function New-OverviewTab {
     Add-Bullet 'Create shows the exact PowerShell first, then makes the folder, copies, edits the NEW copies, and creates the application in the same SCCM folder with the same icon (optional: supersede, distribute content). The old application and folder are not changed.'
     Add-Bullet 'Not copied yet: requirements, dependencies and custom return codes - the window lists the ones the old application has, so you can add them in the console.'
 
+    Add-Bullet 'Detect this version or newer (on by default for the standard detection script): a device that is already newer counts as installed, so nothing is downgraded.'
+
+    Add-Section 'Deploy to production'
+    Add-Bullet 'Workflow: Create Application Update -> deploy it to your test collection yourself (Deploy...) -> right-click it > Deploy to production...'
+    Add-Bullet 'It copies the previous version''s deployments (same collections, Required / Available; test collections left out). Collections are never changed by an update - only which version is deployed to them.'
+    Add-Bullet 'A collection with a version in its name (Firefox ESR != 140.17.0) is swapped for the version-free one: Required -> <name> Installed, Available -> <name> Not Installed.'
+    Add-Bullet 'New software: choose Available to all (Required to <name> Installed, Available to <name> Not Installed) or Licensed (Available to <name> Available, a collection you add devices to). Missing collections are created (admin): Installed by an installed-software query, Not Installed = the collection you pick minus Installed, Available empty.'
+    Add-Bullet 'Then the older versions'' production deployments are deleted (admin) - an old Required deployment would otherwise put the old version back. Settings: Environment > SCCM Site (test folder, everyone collection, folder, deadline days).'
+
     Add-Section 'JSON files (optional)'
     Add-Bullet 'Export to JSON saves an application as <JSON folder>\<App>_<SITE>.json (a snapshot). Create from JSON creates applications from such files; Copy JSON to environment makes one for another site with its paths re-pointed.'
 

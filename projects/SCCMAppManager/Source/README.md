@@ -25,6 +25,17 @@ replaces `SCCM_App_Lifecycle_Manager.ps1` v8.4.
   old application and folder are never changed. Phase 1 handles applications with
   one Script deployment type and a detection script; requirements, dependencies
   and custom return codes are listed, not copied.
+- **Detect this version or newer** (Create Application Update, on by default for
+  the standard `$displayversion` script): `[version]$dv -ge [version]$displayversion`,
+  exact match as fallback - a device that is already newer is not downgraded.
+- **Deploy to production** (right-click the new version, after your test deployment):
+  copies the previous version's deployments (test collections left out; a collection
+  with a version in its name is swapped for `<name> Installed` / `<name> Not Installed`),
+  or for new software asks *Available to all* / *Licensed*. Missing collections are
+  created (admin): `<name> Installed` (installed-software query), `<name> Not Installed`
+  (the picked "everyone" collection minus Installed), `<name> Available` (manual). Then
+  the older versions' production deployments are deleted (admin). Collections are never
+  changed by an update.
 - **Multi-site:** pick the environment (site) on the Environment tab. *Export to
   JSON* saves `<AppBaseName>_<SITE>.json` in the JSON folder; *Create from JSON*
   creates applications from such files; *Copy JSON to environment* re-points a
