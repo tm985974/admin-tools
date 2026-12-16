@@ -2,6 +2,20 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.1.0 (2026-12-16)  Create Application Update replaces the Update Pipeline
+  Added   : Software tab > right-click > Create Application Update...: pick the new
+            installer (version read from the MSI / EXE / file name), check current vs
+            new settings, the files to copy (old installer left out, new one added in
+            its place) and the references in wrapper scripts / text files, then create
+            the application (same folder and icon; optional supersede + distribute).
+            Works for any application with one Script deployment type and a detection
+            script; no Incoming share or JSON needed.
+  Added   : Create New Software button (the builder itself comes in a later version),
+            Create from JSON... and Copy JSON to environment... on the Software tab.
+  Removed : The Update Pipeline tab (Pull / Update JSON / Upload / Create) and the
+            Incoming share and "remove older local versions" settings.
+  Changed : Local Root is now called the JSON folder (only Export / Create from JSON use it).
+
 v1.0.16 (2026-12-15)  Engine v1.3.0 -> v1.3.1: Lite EXE builds again
   Fixed   : AppTemplate engine v1.3.0 -> v1.3.1 (1 file(s) replaced): Build Lite and
             Build-App.cmd make SCCMAppManagerLite.exe again (1.3.0 failed to compile it).

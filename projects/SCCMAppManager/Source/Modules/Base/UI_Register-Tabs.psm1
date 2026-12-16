@@ -2,7 +2,6 @@
 #
 # Builds the main-form tabs of SCCM App Manager. Called once by _AppLauncher.ps1.
 #   Overview        -> New-OverviewTab        (Base/UI_Tab_Overview.psm1)
-#   Update Pipeline -> New-SamPipelineTab     (Lite/UI_Tab_Pipeline.psm1)
 #   Software        -> New-SamSoftwareTab     (Lite/UI_Tab_Software.psm1)
 #   Collections     -> New-SamCollectionsTab  (Lite/UI_Tab_Collections.psm1)
 #   Devices         -> New-SamDevicesTab      (Lite/UI_Tab_Devices.psm1)
@@ -30,7 +29,6 @@ function Register-AppTabs {
 
     $defs = @(
         @{ Title = 'Overview';        Fn = 'New-OverviewTab' }
-        @{ Title = 'Update Pipeline'; Fn = 'New-SamPipelineTab' }
         @{ Title = 'Software';        Fn = 'New-SamSoftwareTab' }
         @{ Title = 'Collections';     Fn = 'New-SamCollectionsTab' }
         @{ Title = 'Devices';         Fn = 'New-SamDevicesTab' }
@@ -52,7 +50,7 @@ function Register-AppTabs {
     # Loads / reloads SCCM data whenever a SCCM tab is shown (after its lazy build)
     if (Get-Command Register-SamTabWatcher -ErrorAction SilentlyContinue) {
         Register-SamTabWatcher -Tabs $Tabs
-        # Open on the Update Pipeline tab once the window is idle
+        # Open on the Software tab once the window is idle
         $open = { if ($Tabs.TabPages.Count -gt 1) { $Tabs.SelectedIndex = 1 } }.GetNewClosure()
         try { [void]$Tabs.BeginInvoke([System.Windows.Forms.MethodInvoker]$open) } catch { }
     }

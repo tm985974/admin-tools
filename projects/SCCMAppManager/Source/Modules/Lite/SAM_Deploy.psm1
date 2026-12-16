@@ -302,3 +302,51 @@ function Invoke-SamDeployApps {
     Write-SamLog "Deploy finished: $ok of $($final.Count) succeeded" -Level Success
     Invoke-SamAfterSccmChange
 }
+
+# Apps in SCCM of the same family (base name) with a higher version than $Version.
+function Get-SamNewerApps {
+    param([string]$BaseName, [string]$Version)
+    $out = New-Object System.Collections.ArrayList
+    if (-not $BaseName -or -not $Version) { return $out.ToArray() }
+    $family = $global:SAM.Cache.AppsByBase[$BaseName]
+    if ($family) {
+        foreach ($a in $family) {
+            $v = if ($a.NameVersion) { $a.NameVersion } else { $a.Version }
+            if ((Compare-SamVersion $v $Version) -gt 0) { [void]$out.Add($a) }
+        }
+    }
+    return $out.ToArray()
+}
+
+# "Are you sure?" gate for Create / Deploy when a newer version already exists.
+# Items: objects with Key (app name), Base, Version. Returns the keys that may proceed.
+function Confirm-SamNoNewerVersion {
+    param($Items, [string]$Action)
+    $lines = New-Object System.Collections.ArrayList
+    $flagged = @{}
+    foreach ($i in @($Items)) {
+        $newer = @(Get-SamNewerApps -BaseName $i.Base -Version $i.Version)
+        if (-not $newer.Count) { continue }
+        $flagged[$i.Key] = $true
+        $desc = ($newer | Sort-Object Name | ForEach-Object {
+            $state = if ($_.Deployments -gt 0) { "DEPLOYED to $($_.Deployments) collection(s)" } else { 'not deployed' }
+            if ($_.Retired) { $state += ', retired' }
+            '{0} ({1})' -f $_.Name, $state
+        }) -join '; '
+        [void]$lines.Add("$($i.Key)`r`n      newer: $desc")
+        Write-SamLog "  WARNING: $($i.Key) - a newer version already exists in SCCM: $desc" -Level Warning
+    }
+    $all = @(@($Items) | ForEach-Object { $_.Key })
+    if (-not $lines.Count) { return $all }
+
+    $msg = "A NEWER version of these applications already exists in SCCM:`r`n`r`n" +
+           ((@($lines.ToArray()) | Select-Object -First 15 | ForEach-Object { "  - $_" }) -join "`r`n")
+    if ($lines.Count -gt 15) { $msg += "`r`n  ... and $($lines.Count - 15) more (see the activity log)" }
+    $msg += "`r`n`r`nAre you sure you want to $Action the older version(s)?`r`n`r`n" +
+            "Yes = $Action anyway`r`nNo = skip these, continue with the rest`r`nCancel = stop"
+    $ans = [System.Windows.Forms.MessageBox]::Show((Get-SamOwnerForm), $msg, 'Newer version already exists', 'YesNoCancel', 'Warning')   # not-a-command: version gate before the command window
+    if ($ans -eq [System.Windows.Forms.DialogResult]::Yes) { Write-SamLog "  User chose to $Action anyway." -Level Warning; return $all }
+    if ($ans -eq [System.Windows.Forms.DialogResult]::No)  { return @($all | Where-Object { -not $flagged[$_] }) }
+    Write-SamLog '  Stopped by user.' -Level Warning
+    return @()
+}

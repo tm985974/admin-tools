@@ -1,0 +1,21 @@
+# SCCM App Manager: tests "Create Application Update" in Windows PowerShell 5.1
+# without SCCM (made-up content folders; the create step is a stub).
+name: SCCMAppManager check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'projects/SCCMAppManager/**'
+      - 'tools/Test-SccmAppManager.ps1'
+      - '.github/workflows/sccmappmanager.yml'
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & .\tools\Test-SccmAppManager.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -8,8 +8,8 @@
 #
 # One environment = one SCCM site. Its settings are fields of the environment
 # record (Environment tab > SCCM Site page):
-#   SiteCode, SiteServer, LocalRoot, IncomingPath, RepositoryPath, IconsPath,
-#   TestCollection, DPGroup, RobocopyThreads, PruneOldLocalVersions
+#   SiteCode, SiteServer, LocalRoot (the JSON folder), RepositoryPath, IconsPath,
+#   TestCollection, DPGroup, RobocopyThreads
 # A blank field falls back to the old v8 settings file
 # (%APPDATA%\SCCMAppManager\settings.json) when that file's SiteCode matches.
 
@@ -26,8 +26,6 @@ function Initialize-SamState {
         CMLoaded       = $false
         Busy           = $false
         Stale          = $false
-        Rows           = (New-Object System.Collections.ArrayList)
-        HiddenJson     = 0
         Cache          = (New-SamEmptyCache)
         DeviceCache    = $null
         LogLines       = (New-Object System.Collections.ArrayList)
@@ -44,17 +42,13 @@ function Initialize-SamState {
 }
 
 # The Environment tab saved: pick up the new values. A different site or SMS
-# Provider is handled like an environment switch; changed paths make the Update
-# Pipeline tab rescan on its next visit.
+# Provider is handled like an environment switch.
 function Invoke-SamSettingsSaved {
     $old = $global:SAM.Settings
     $new = Get-SamSettings
     if ($old.EnvName -ne $new.EnvName) { return }
     if ($old.SiteCode -ne $new.SiteCode -or ($new.SiteServer -and $old.SiteServer -ne $new.SiteServer)) { Invoke-SamEnvironmentChanged; return }
     Update-SamSettings
-    foreach ($k in @('LocalRootResolved', 'IncomingPath', 'RepositoryPath')) {
-        if ([string]$old[$k] -ne [string]$new[$k]) { $global:SAM.ScannedEnv = ''; break }
-    }
     Write-SamLog "Settings of '$($new.EnvLabel)' saved."
 }
 
@@ -114,7 +108,7 @@ function Get-SamSettings {
         EnvLabel    = [string](Get-SamRecordValue $Record 'Label' '')
         SiteCode    = $site
     }
-    foreach ($k in @('SiteServer', 'LocalRoot', 'IncomingPath', 'RepositoryPath', 'IconsPath', 'TestCollection', 'DPGroup')) {
+    foreach ($k in @('SiteServer', 'LocalRoot', 'RepositoryPath', 'IconsPath', 'TestCollection', 'DPGroup')) {
         $v = ([string](Get-SamRecordValue $Record $k '')).Trim()
         if (-not $v -and $useLegacy) {
             $lk = if ($k -eq 'LocalRoot') { 'LocalRootOverride' } else { $k }
@@ -125,8 +119,6 @@ function Get-SamSettings {
     $t = 8; [void][int]::TryParse([string](Get-SamRecordValue $Record 'RobocopyThreads' '8'), [ref]$t)
     if ($t -lt 1) { $t = 8 }; if ($t -gt 128) { $t = 128 }
     $s['RobocopyThreads'] = $t
-    $prune = Get-SamRecordValue $Record 'PruneOldLocalVersions' $true
-    $s['PruneOldLocalVersions'] = ([string]$prune -ne 'False' -and [string]$prune -ne '0')
     $rl = Get-SamRecordValue $Record 'ReloadOnTabSelect' $true
     $s['ReloadOnTabSelect'] = ([string]$rl -ne 'False' -and [string]$rl -ne '0')
     $s['LocalRootResolved'] = Resolve-SamLocalRoot -Value $s['LocalRoot']
@@ -167,10 +159,8 @@ function Get-SamAllEnvironments {
 # data; the next visit to a SCCM tab reconnects and reloads.
 function Invoke-SamEnvironmentChanged {
     Disconnect-Sam
-    $global:SAM.Rows       = New-Object System.Collections.ArrayList
     $global:SAM.Cache      = New-SamEmptyCache
     $global:SAM.DeviceCache = $null
-    $global:SAM.ScannedEnv = ""
     $global:SAM.ConnectFailedFor = ""
     Update-SamSettings
     $global:SAM.Stale = $true

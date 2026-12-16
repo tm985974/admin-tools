@@ -209,28 +209,32 @@ function Get-SamMsiProductCode {
 
 # The robocopy argument line (also shown in the command window by Get-SamRobocopyCode).
 function Get-SamRobocopyArgs {
-    param([string]$Source, [string]$Destination, [string]$LogPath)
+    param([string]$Source, [string]$Destination, [string]$LogPath, $ExcludeFiles = @())
     $threads = [int]$global:SAM.Settings.RobocopyThreads
     if ($threads -lt 1) { $threads = 8 }
-    return ('"{0}" "{1}" /E /COPY:DAT /R:2 /W:5 /MT:{2} /NP /NDL /NFL /LOG:"{3}"' -f $Source.TrimEnd('\'), $Destination.TrimEnd('\'), $threads, $LogPath)
+    $line = '"{0}" "{1}" /E /COPY:DAT /R:2 /W:5 /MT:{2} /NP /NDL /NFL /LOG:"{3}"' -f $Source.TrimEnd('\'), $Destination.TrimEnd('\'), $threads, $LogPath
+    # /XF takes names or full paths: the files left out of a copy (e.g. an old installer)
+    $x = @(@($ExcludeFiles) | Where-Object { $_ } | ForEach-Object { '"' + [string]$_ + '"' })
+    if ($x.Count) { $line += ' /XF ' + ($x -join ' ') }
+    return $line
 }
 
 function Get-SamRobocopyCode {
-    param([string]$Source, [string]$Destination)
+    param([string]$Source, [string]$Destination, $ExcludeFiles = @())
     $log = [IO.Path]::Combine([string]$global:SAM.LogDir, 'Robocopy', 'robocopy_<time>.log')
-    return ('Start-Process -FilePath robocopy.exe -ArgumentList ' + (Format-AppCommandValue (Get-SamRobocopyArgs -Source $Source -Destination $Destination -LogPath $log)) + ' -WindowStyle Hidden -Wait   # exit 0-7 = OK')
+    return ('Start-Process -FilePath robocopy.exe -ArgumentList ' + (Format-AppCommandValue (Get-SamRobocopyArgs -Source $Source -Destination $Destination -LogPath $log -ExcludeFiles $ExcludeFiles)) + ' -WindowStyle Hidden -Wait   # exit 0-7 = OK')
 }
 
 # Robocopy in a hidden process while the UI keeps pumping. Only changed files are
 # copied, so re-running an interrupted copy is safe. Exit 0-7 = success, 8+ = failure.
 function Invoke-SamRobocopy {
-    param([string]$Source, [string]$Destination)
+    param([string]$Source, [string]$Destination, $ExcludeFiles = @())
     $src = $Source.TrimEnd('\'); $dst = $Destination.TrimEnd('\')
     if (-not [IO.Directory]::Exists($src)) { Write-SamLog "  Source not found: $src" -Level Error; return $false }
     $dir = [IO.Path]::Combine([string]$global:SAM.LogDir, 'Robocopy')
     try { if (-not [IO.Directory]::Exists($dir)) { [void][IO.Directory]::CreateDirectory($dir) } } catch { }
     $rcLog = [IO.Path]::Combine($dir, ('robocopy_{0}.log' -f (Get-Date -Format 'yyyyMMdd_HHmmss_fff')))
-    $argLine = Get-SamRobocopyArgs -Source $src -Destination $dst -LogPath $rcLog
+    $argLine = Get-SamRobocopyArgs -Source $src -Destination $dst -LogPath $rcLog -ExcludeFiles $ExcludeFiles
     Write-SamLog "  robocopy $src  ->  $dst"
     $p = Start-Process -FilePath 'robocopy.exe' -ArgumentList $argLine -WindowStyle Hidden -PassThru
     $null = $p.Handle   # required so ExitCode is populated
@@ -269,4 +273,14 @@ function ConvertTo-SamDeviceNames {
         if ($n -and -not $seen.ContainsKey($n)) { $seen[$n] = $true; [void]$out.Add($n) }
     }
     return $out.ToArray()
+}
+
+# The JSON folder (Local Root) exists? Says so when not.
+function Test-SamLocalRoot {
+    $r = [string]$global:SAM.Settings.LocalRootResolved
+    if ($r -and [IO.Directory]::Exists($r)) { return $true }
+    [void][System.Windows.Forms.MessageBox]::Show((Get-SamOwnerForm),
+        "The JSON folder (Local Root) does not exist:`r`n$r`r`n`r`nSet it on Environment > SCCM Site.",
+        'JSON folder not found', 'OK', 'Warning')
+    return $false
 }

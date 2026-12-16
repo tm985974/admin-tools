@@ -1,7 +1,7 @@
 # SAM_CopyEnv.psm1   (LITE TIER)
 #
-# Copy JSON to environment: makes a pipeline JSON for ANOTHER environment (site)
-# from this environment's JSON, re-pointing what is site specific:
+# Copy JSON to environment: makes an application JSON for ANOTHER environment
+# (site) from a JSON of this environment, re-pointing what is site specific:
 #   SiteCode / ExportedFrom          -> the target site
 #   BaseUNCPath, CurrentContentPath,
 #   DeploymentType.ContentLocation   -> <target repository>\<AppBaseName>\<Version>\
@@ -9,10 +9,10 @@
 #   Install / Uninstall / Repair     -> this repository path replaced by the target's
 #   Application.FolderPath           -> unchanged (editable in the review)
 # Every change is shown in the review dialog first. The new file is
-# <target Local Root>\<AppBaseName>_<TARGETSITE>.json (or the target site's
-# existing JSON for that application, after a backup). The local content folder
-# is shared when both environments use the same Local Root; otherwise it can be
-# copied across. Then switch to the target environment to Upload / Create / Deploy.
+# <target JSON folder>\<AppBaseName>_<TARGETSITE>.json (or the target site's
+# existing JSON for that application, after a backup). Then switch to the target
+# environment and use Create from JSON (Software tab) - copy the content to the
+# target repository first.
 
 # Existing JSON for this application + site in a folder (any file name), or ''.
 function Find-SamSiteJson {
@@ -30,10 +30,9 @@ function Find-SamSiteJson {
 }
 
 function Copy-SamJsonToEnvironment {
-    param($Rows)
     $S = $global:SAM
-    $rows = @(@($Rows) | Where-Object { $_ -and $_.Config -and -not $_.Error })
-    if (-not $rows.Count) { Write-SamLog 'Select one or more pipeline rows with a valid JSON first.' -Level Warning; return }
+    $rows = @(Get-SamJsonRows (Select-SamJsonFiles -Title 'Copy JSON to environment - pick application JSON file(s)' -Multi) | Where-Object { -not $_.Site -or $_.Site -eq $S.Settings.SiteCode })
+    if (-not $rows.Count) { Write-SamLog "Pick one or more application JSON files of site $($S.Settings.SiteCode) first." -Level Warning; return }
 
     $envs = @((Get-SamAllEnvironments) | Where-Object { $_.EnvName -ne $S.Settings.EnvName })
     if (-not $envs.Count) { Write-SamLog 'There is no other environment. Create one on the Environment tab first.' -Level Warning; return }
@@ -41,13 +40,13 @@ function Copy-SamJsonToEnvironment {
         @{ Name = 'EnvLabel'; Header = 'Environment'; Width = 160 },
         @{ Name = 'SiteCode'; Header = 'Site'; Width = 60 },
         @{ Name = 'RepositoryPath'; Header = 'Repository'; Fill = 50 },
-        @{ Name = 'LocalRootResolved'; Header = 'Local Root'; Fill = 40 })
+        @{ Name = 'LocalRootResolved'; Header = 'JSON folder'; Fill = 40 })
     if (-not $pick) { return }
     $t = @($pick)[0]
     if (-not $t.SiteCode) { Write-SamLog "Environment '$($t.EnvLabel)' has no site code." -Level Error; return }
     if ($t.SiteCode -eq $S.Settings.SiteCode) { Write-SamLog "Environment '$($t.EnvLabel)' is the same site ($($t.SiteCode))." -Level Error; return }
     if (-not $t.RepositoryPath) { Write-SamLog "Environment '$($t.EnvLabel)' has no repository path (Environment > SCCM Site)." -Level Error; return }
-    if (-not $t.LocalRootResolved -or -not [IO.Directory]::Exists($t.LocalRootResolved)) { Write-SamLog "Local Root of '$($t.EnvLabel)' does not exist: $($t.LocalRootResolved)" -Level Error; return }
+    if (-not $t.LocalRootResolved -or -not [IO.Directory]::Exists($t.LocalRootResolved)) { Write-SamLog "The JSON folder of '$($t.EnvLabel)' does not exist: $($t.LocalRootResolved)" -Level Error; return }
 
     $srcRepo = [string]$S.Settings.RepositoryPath
     $done = 0
@@ -74,7 +73,7 @@ function Copy-SamJsonToEnvironment {
 
         $review = Show-SamReviewDialog -Title "Copy JSON to $($t.EnvLabel) - $base" `
             -Header "$base $ver :  site $($S.Settings.SiteCode)  ->  site $($t.SiteCode)" `
-            -Info "Target repository: $($t.RepositoryPath)    Target Local Root: $($t.LocalRootResolved)" -Fields $fields.ToArray()
+            -Info "Target repository: $($t.RepositoryPath)    Target JSON folder: $($t.LocalRootResolved)" -Fields $fields.ToArray()
         if ($review.Result -eq 'Skip') { Write-SamLog "  [$base] skipped"; continue }
         if ($review.Result -eq 'Cancel') { Write-SamLog '  Copy cancelled' -Level Warning; break }
         $v = $review.Values
@@ -109,15 +108,14 @@ function Copy-SamJsonToEnvironment {
         try { $S.App.LogAction("Copied JSON $($r.JsonFile) to site $($t.SiteCode): $path") } catch { }
         $done++
 
-        # Local content folder (only when the two environments use different Local Roots)
-        $srcLocal = [IO.Path]::Combine($S.Settings.LocalRootResolved, $base, $ver)
-        $dstLocal = [IO.Path]::Combine($t.LocalRootResolved, $base, $ver)
-        if ($srcLocal -ne $dstLocal -and (Test-SamFolderHasFiles $srcLocal) -and -not (Test-SamFolderHasFiles $dstLocal)) {
-            if (Confirm-AppCommand -App $S.App -Title 'Copy JSON - local content' -Kind Change -Always -RunLabel 'Copy' `
-                    -Summary "Copy the local content folder too? (Cancel = no)`r`n$srcLocal`r`n  ->  $dstLocal" `
-                    -Code (Get-SamRobocopyCode -Source $srcLocal -Destination $dstLocal)) { [void](Invoke-SamRobocopy -Source $srcLocal -Destination $dstLocal) }
+        # Content: this site's content folder -> the target repository (when it is not there yet)
+        $srcContent = ([string]$dt.ContentLocation).TrimEnd('\')
+        $dstContent = ([string]$v['Content']).TrimEnd('\')
+        if ($srcContent -and $dstContent -and $srcContent -ne $dstContent -and (Test-SamFolderHasFiles $srcContent) -and -not (Test-SamFolderHasFiles $dstContent)) {
+            if (Confirm-AppCommand -App $S.App -Title 'Copy JSON - content' -Kind Change -Always -RunLabel 'Copy' `
+                    -Summary "Copy the content to the target repository too? (Cancel = no)`r`n$srcContent`r`n  ->  $dstContent" `
+                    -Code (Get-SamRobocopyCode -Source $srcContent -Destination $dstContent)) { [void](Invoke-SamRobocopy -Source $srcContent -Destination $dstContent) }
         }
     }
-    Write-SamLog "Copy finished: $done JSON file(s) written for '$($t.EnvLabel)' (site $($t.SiteCode)). Switch to that environment to Upload / Create / Deploy." -Level Success
-    if ($done -and $t.LocalRootResolved -eq $S.Settings.LocalRootResolved) { Invoke-SamPipelineScan }
+    Write-SamLog "Copy finished: $done JSON file(s) written for '$($t.EnvLabel)' (site $($t.SiteCode)). Switch to that environment and use Create from JSON (Software tab)." -Level Success
 }

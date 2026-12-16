@@ -1,9 +1,11 @@
 # SAM_Export.psm1   (LITE TIER)
 #
-# Export an SCCM application to a pipeline JSON (ported from v8.4).
-# The JSON records its site: top-level "SiteCode" and ExportedFrom.SCCMSite.
-# File name: <AppBaseName>_<SITE>.json - unless the pipeline already has a JSON
-# for that application in this site, which is then updated (backup in _Backup).
+# Export an SCCM application to a JSON file (a snapshot / backup that "Create from
+# JSON" and "Copy JSON to environment" use; Create Application Update reads the
+# same config straight from SCCM). The JSON records its site: top-level
+# "SiteCode" and ExportedFrom.SCCMSite. File name: <AppBaseName>_<SITE>.json -
+# unless the JSON folder already has one for that application in this site,
+# which is then updated (backup in _Backup).
 
 function Get-SamXmlArg {
     param($ArgList, [string]$ArgName)
@@ -14,13 +16,17 @@ function Get-SamXmlArg {
 }
 
 function Export-SamAppToJson {
-    param([string]$AppName)
+    param([string]$AppName, $AppObject = $null, $DtObject = $null)
     $S = $global:SAM
 
-    $data = Invoke-SamCM {
-        $a = Measure-SamStep '  Get-CMApplication (full object)' { Get-CMApplication -Name $AppName -ErrorAction Stop }
-        $d = Measure-SamStep '  Get-CMDeploymentType' { Get-CMDeploymentType -ApplicationName $AppName -ErrorAction Stop | Select-Object -First 1 }
-        [pscustomobject]@{ App = $a; DT = $d }
+    # Create Application Update passes the objects it has already read
+    if ($AppObject -and $DtObject) { $data = [pscustomobject]@{ App = $AppObject; DT = $DtObject } }
+    else {
+        $data = Invoke-SamCM {
+            $a = Measure-SamStep '  Get-CMApplication (full object)' { Get-CMApplication -Name $AppName -ErrorAction Stop }
+            $d = Measure-SamStep '  Get-CMDeploymentType' { Get-CMDeploymentType -ApplicationName $AppName -ErrorAction Stop | Select-Object -First 1 }
+            [pscustomobject]@{ App = $a; DT = $d }
+        }
     }
     $app = $data.App; $dtObj = $data.DT
     if (-not $app)   { Write-SamLog "  Application not found: $AppName" -Level Error; return $null }
@@ -180,9 +186,8 @@ function Export-SamAppToJson {
 # Where an export for this base name goes: the existing JSON of this site, else <Base>_<SITE>.json.
 function Get-SamJsonTargetPath {
     param([string]$Root, [string]$BaseName, [string]$SiteCode)
-    if ($Root -eq [string]$global:SAM.Settings.LocalRootResolved -and $SiteCode -eq [string]$global:SAM.Settings.SiteCode) {
-        foreach ($r in $global:SAM.Rows) { if ($r.BaseName -eq $BaseName -and -not $r.Error) { return $r.JsonPath } }
-    }
+    $hit = Find-SamSiteJson -Root $Root -BaseName $BaseName -SiteCode $SiteCode
+    if ($hit) { return $hit }
     $safe = $BaseName -replace '[\\/:*?"<>|]', '_'
     return [IO.Path]::Combine($Root, ('{0}_{1}.json' -f $safe, $SiteCode))
 }
@@ -200,8 +205,6 @@ function Save-SamExportedConfig {
     }
     [IO.File]::WriteAllText($path, ($Config | ConvertTo-Json -Depth 12), (New-Object Text.UTF8Encoding($false)))
     Write-SamLog "  Saved $path" -Level Success
-    $appFolder = [IO.Path]::Combine($root, ($base -replace '[\\/:*?"<>|]', '_'))
-    if (-not [IO.Directory]::Exists($appFolder)) { [void][IO.Directory]::CreateDirectory($appFolder); Write-SamLog "  Created folder $appFolder" }
     return $path
 }
 
@@ -210,7 +213,7 @@ function Invoke-SamExportApps {
     if (-not (Test-SamLocalRoot)) { return }
     $names = @(@($AppNames) | Where-Object { $_ })
     if (-not $names.Count) { Write-SamLog 'Select one or more applications first.' -Level Warning; return }
-    $code = Get-SamCmCode -Note 'Read-only in SCCM: each application and its deployment type are read, then written as <Local Root>\<AppBaseName>_<SITE>.json (an existing file is asked about and backed up to _Backup).' -Lines @(
+    $code = Get-SamCmCode -Note 'Read-only in SCCM: each application and its deployment type are read, then written as <JSON folder>\<AppBaseName>_<SITE>.json (an existing file is asked about and backed up to _Backup).' -Lines @(
         $names | ForEach-Object { 'Get-CMApplication -Name ' + (Format-SamCode ([string]$_)) + ' | Select-Object -ExpandProperty SDMPackageXML   # -> JSON' })
     if (-not (Confirm-SamBatch 'Export to JSON' "Export these application(s) to $($global:SAM.Settings.LocalRootResolved) ?" $names -Code $code -Kind Read)) { return }
     $i = 0; $saved = 0
@@ -221,5 +224,5 @@ function Invoke-SamExportApps {
         if ($cfg -and (Save-SamExportedConfig $cfg)) { $saved++ }
     }
     Write-SamLog "Export finished: $saved of $($names.Count) saved" -Level Success
-    if ($saved) { Invoke-SamPipelineScan }
+    if ($saved) { Invoke-SamRenderViews }
 }

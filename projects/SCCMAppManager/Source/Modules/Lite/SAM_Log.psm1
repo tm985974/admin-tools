@@ -5,7 +5,7 @@
 #                     PERF lines go to Session.log as DIAG (shown only with
 #                     diagnostics on) but always appear in the activity boxes.
 #   Measure-SamStep -> times a block, logs a PERF line, appends <DataRoot>\Logs\perf.csv.
-# Activity boxes: the pane on the Update Pipeline tab and the Activity window
+# Activity boxes: the Activity window
 # (Activity... button on every SCCM tab). They show the last 5000 lines.
 
 function Write-SamLog {

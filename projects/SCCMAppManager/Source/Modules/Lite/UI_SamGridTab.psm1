@@ -173,7 +173,6 @@ function New-SamGridTab {
             }
             elseif ($needDev -and -not $global:SAM.DeviceCache) { Update-SamDeviceCache }
             Update-SamDeviceCounts
-            foreach ($r in $global:SAM.Rows) { Update-SamRowSccmStatus $r }
             Invoke-SamRenderViews
         }
         & $render

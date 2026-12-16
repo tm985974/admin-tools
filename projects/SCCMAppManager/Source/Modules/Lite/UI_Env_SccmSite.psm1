@@ -12,14 +12,13 @@ function Register-SamEnvironmentPage {
 
         $note = New-Object System.Windows.Forms.Label
         $note.Location = New-Object System.Drawing.Point(12, $y); $note.Size = New-Object System.Drawing.Size(900, 34); $note.ForeColor = $App.Theme.Muted
-        $note.Text = 'One environment = one SCCM site. Blank Local Root = the folder the EXE is in (relative paths are relative to it). Blank SMS Provider = detected from the ConfigMgr console.'
+        $note.Text = 'One environment = one SCCM site. JSON folder = where Export to JSON writes (blank = the folder the EXE is in; relative paths are relative to it). Blank SMS Provider = detected from the ConfigMgr console.'
         $Page.Controls.Add($note); $y += 42
 
         $fields = @(
             @{ Key = 'SiteCode';       Caption = 'Site code';                        Width = 80;  Browse = $false },
             @{ Key = 'SiteServer';     Caption = 'SMS Provider server';              Width = 300; Browse = $false },
-            @{ Key = 'LocalRoot';      Caption = 'Local Root (JSON + local content)'; Width = 520; Browse = $true },
-            @{ Key = 'IncomingPath';   Caption = 'Incoming share (new versions)';    Width = 520; Browse = $true },
+            @{ Key = 'LocalRoot';      Caption = 'JSON folder (Export / Create from JSON)'; Width = 520; Browse = $true },
             @{ Key = 'RepositoryPath'; Caption = 'Repository share (content source)'; Width = 520; Browse = $true },
             @{ Key = 'IconsPath';      Caption = 'Icons folder';                     Width = 520; Browse = $true },
             @{ Key = 'TestCollection'; Caption = 'Default test collection';          Width = 300; Browse = $false },
@@ -45,10 +44,6 @@ function Register-SamEnvironmentPage {
             $boxes[$f.Key] = $t
             $y += 30
         }
-        $chkPrune = New-Object System.Windows.Forms.CheckBox
-        $chkPrune.Text = 'After "Pull from Incoming", remove older local version folders (never one that is not yet in the repository)'
-        $chkPrune.Location = New-Object System.Drawing.Point(260, $y); $chkPrune.AutoSize = $true
-        $Page.Controls.Add($chkPrune); $y += 26
         $chkReload = New-Object System.Windows.Forms.CheckBox
         $chkReload.Text = 'Reload data every time a tab is selected (off = load once; use Refresh / F5)'
         $chkReload.Location = New-Object System.Drawing.Point(260, $y); $chkReload.AutoSize = $true
@@ -108,13 +103,11 @@ function Register-SamEnvironmentPage {
                 param($Record)
                 foreach ($k in @($boxes.Keys)) { $boxes[$k].Text = [string](Get-SamRecordValue $Record $k '') }
                 if (-not $boxes['RobocopyThreads'].Text) { $boxes['RobocopyThreads'].Text = '8' }
-                $p = Get-SamRecordValue $Record 'PruneOldLocalVersions' $true
-                $chkPrune.Checked = ([string]$p -ne 'False' -and [string]$p -ne '0')
                 $rl = Get-SamRecordValue $Record 'ReloadOnTabSelect' $true
                 $chkReload.Checked = ([string]$rl -ne 'False' -and [string]$rl -ne '0')
                 $lblResult.Text = ''
                 $eff = Get-SamSettings -Record $Record
-                $lblRoot.Text = "Local Root in use: $($eff.LocalRootResolved)" + $(if (-not $Record['SiteServer'] -and $eff.SiteServer) { "`r`nSMS Provider from the v8 settings file: $($eff.SiteServer)" } else { '' })
+                $lblRoot.Text = "JSON folder in use: $($eff.LocalRootResolved)" + $(if (-not $Record['SiteServer'] -and $eff.SiteServer) { "`r`nSMS Provider from the v8 settings file: $($eff.SiteServer)" } else { '' })
             }.GetNewClosure()
             Collect = {
                 param($Record)
@@ -122,7 +115,6 @@ function Register-SamEnvironmentPage {
                 foreach ($k in @($boxes.Keys)) { $h[$k] = $boxes[$k].Text.Trim() }
                 $h['SiteCode'] = $h['SiteCode'].ToUpper()
                 $n = 0; if ([int]::TryParse($h['RobocopyThreads'], [ref]$n)) { $h['RobocopyThreads'] = $n }
-                $h['PruneOldLocalVersions'] = [bool]$chkPrune.Checked
                 $h['ReloadOnTabSelect'] = [bool]$chkReload.Checked
                 return $h
             }.GetNewClosure()

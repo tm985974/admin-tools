@@ -546,7 +546,6 @@ function Invoke-SamReloadAll {
     if ($S.Cache.LoadedAt -and ((Get-Date) - $S.Cache.LoadedAt).TotalSeconds -gt 2) { Update-SamCoreCache }
     if (-not $SkipDevices -and ($Devices -or $S.DeviceCache)) { Update-SamDeviceCache }
     else { Update-SamDeviceCounts }
-    if ($S.Views.Contains('Pipeline')) { foreach ($r in $S.Rows) { Update-SamRowSccmStatus $r } }
     $S.Stale = $false
     Invoke-SamRenderViews
 }
