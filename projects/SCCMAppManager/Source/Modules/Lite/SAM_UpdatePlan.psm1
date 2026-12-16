@@ -383,7 +383,7 @@ function Get-SamPlanChecks {
         }
     }
     else { & $add 'Warning' 'The detection script is not the standard one ($displayversion line): check every version in it.' }
-    if ($P.Detection -and $P.OldDetection -and $P.Detection -ceq $P.OldDetection -and $P.NewVersion -ne $P.OldVersion) { & $add 'Warning' 'The detection script is unchanged - the new version would be detected as the old one.' }
+    if ($P.Detection -and $P.OldDetection -and (([string]$P.Detection) -replace '\r', '') -ceq (([string]$P.OldDetection) -replace '\r', '') -and $P.NewVersion -ne $P.OldVersion) { & $add 'Warning' 'The detection script is unchanged - the new version would be detected as the old one.' }
     foreach ($n in @($P.NotCopied)) { & $add 'Info' $n }
     return @($out.ToArray())
 }

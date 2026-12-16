@@ -2,6 +2,11 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.1.1 (2026-12-16)  Detection script shown line by line
+  Fixed   : Create Application Update showed the detection script (and other
+            multi-line values) on one line: SCCM keeps them with LF line breaks,
+            which Windows text boxes do not break on. They are shown with CR LF now.
+
 v1.1.0 (2026-12-16)  Create Application Update replaces the Update Pipeline
   Added   : Software tab > right-click > Create Application Update...: pick the new
             installer (version read from the MSI / EXE / file name), check current vs

@@ -133,7 +133,7 @@ function New-SamUpdateDialog {
         $lab = New-Object System.Windows.Forms.Label
         $lab.Text = $r.Label + ':'; $lab.Location = New-Object System.Drawing.Point(8, ($y + 3)); $lab.AutoSize = $true
         $old = New-Object System.Windows.Forms.TextBox
-        $old.ReadOnly = $true; $old.Text = [string]$r.Old
+        $old.ReadOnly = $true; $old.Text = ConvertTo-SamCrLf ([string]$r.Old)
         $new = New-Object System.Windows.Forms.TextBox
         foreach ($t in @($old, $new)) {
             $t.Font = $mono; $t.Multiline = ($r.Lines -gt 1); $t.WordWrap = $false
@@ -224,7 +224,7 @@ function New-SamUpdateDialog {
         $P = $st.Plan
         $st.Loading = $true
         try {
-            foreach ($k in @($st.Boxes.Keys)) { $st.Boxes[$k].Text = [string]$P.$k }
+            foreach ($k in @($st.Boxes.Keys)) { $st.Boxes[$k].Text = ConvertTo-SamCrLf ([string]$P.$k) }
             $gf = $st.FilesGrid; $gf.Rows.Clear()
             foreach ($f in @($P.Files)) {
                 $ix = $gf.Rows.Add(@([bool]$f.Copy, $f.Rel, $f.SizeKB, $f.Note))
@@ -316,6 +316,13 @@ function New-SamUpdateDialog {
     & $st.Load
     [void](& $st.Refresh)
     return @{ Form = $dlg; State = $st }
+}
+
+# Windows text boxes break lines only on CR LF; SCCM keeps detection scripts with LF only.
+function ConvertTo-SamCrLf {
+    param([string]$Text)
+    if ([string]::IsNullOrEmpty($Text)) { return $Text }
+    return [regex]::Replace($Text, "\r\n|\r|\n", "`r`n")
 }
 
 # A grid with a tick column that commits at once. Columns: @{ Name; Header; Check; Width; Fill }.

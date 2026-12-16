@@ -223,7 +223,11 @@ Check 'a detection version changed on its own is kept' ($plan3.DetectVersion -eq
 $st.Boxes['NewName'].Text = '  '
 Check 'Create refused with an empty name' (-not (& $st.TryCreate))
 $ui.Form.Dispose()
+$plan.OldDetection = $plan.OldDetection -replace "`r", ''     # SCCM stores scripts with LF only
+$plan.Detection = $plan.Detection -replace "`r", ''
 $ui = New-SamUpdateDialog -Plan $plan
+Check 'LF-only detection script shown one line per line' ($ui.State.Boxes['Detection'].Lines.Count -ge 5 -and $ui.State.Boxes['Detection'].Text.Contains("`r`n"))
+Check 'CR LF conversion' ((ConvertTo-SamCrLf "a`nb`r`nc`rd") -eq "a`r`nb`r`nc`r`nd")
 Check 'references grid filled' ($ui.State.RefsGrid.Rows.Count -eq @($plan.Hits).Count -and $ui.State.Tabs.TabPages[2].Text -like '3. References (*')
 $ui.Form.Dispose()
 
