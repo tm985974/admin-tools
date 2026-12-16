@@ -100,6 +100,15 @@ Check 'app name: version swapped' ((Get-SamProposedAppName 'Google Chrome 130.0.
 Check 'app name: no version -> base + version' ((Get-SamProposedAppName 'Notepad' @('8.6') '8.7' 'Notepad') -eq 'Notepad 8.7')
 Check 'robocopy /XF added' ((Get-SamRobocopyArgs -Source 'C:\a' -Destination 'C:\b' -LogPath 'C:\l.log' -ExcludeFiles @('C:\a\old.msi')) -match '/XF "C:\\a\\old.msi"$')
 
+Write-Host 'Deploy times'
+$t = Get-Date '2026-12-15 17:22'
+$opt = [pscustomobject]@{ CollectionName = 'Test'; Purpose = 'Required'; AvailableTime = $t; DeadlineTime = $t.AddHours(1); TimeBase = 'LocalTime'; Distribute = $false; AvailableNow = $true; DeadlineNow = $false }
+$dp = Get-SamDeployParams -AppName 'X' -Opt $opt
+Check 'available time kept as typed (marked UTC so the cmdlet does not shift it)' ($dp.AvailableDateTime.Kind -eq 'Utc' -and $dp.AvailableDateTime.ToString('yyyy-MM-dd HH:mm') -eq '2026-12-15 17:22' -and $dp.AvailableDateTime.ToUniversalTime() -eq $dp.AvailableDateTime)
+Check 'deadline kept as typed' ($dp.DeadlineDateTime.Kind -eq 'Utc' -and $dp.DeadlineDateTime.ToString('HH:mm') -eq '18:22')
+$dct = Get-SamDeployCommandText -AppNames @('X') -Opt $opt
+Check 'command text shows the times and SpecifyKind' ($dct.Contains("[datetime]'2026-12-15T17:22:00'") -and $dct.Contains("SpecifyKind(`$dp.AvailableDateTime, 'Utc')") -and $dct.Contains("SpecifyKind(`$dp.DeadlineDateTime, 'Utc')"))
+
 # ---------------- 1. Chrome: wrapper script that uninstalls first, then runs the MSI ----------------
 Write-Host 'Wrapper script (Chrome)'
 $old = Join-Path $repo 'Google Chrome\130.0.6723.70'

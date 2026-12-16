@@ -126,7 +126,8 @@ function Show-SamDeployDialog {
         if (-not $sel.Count) {
             [void][System.Windows.Forms.MessageBox]::Show($dlg, 'Pick a collection.', 'Deploy', 'OK', 'Warning'); return
         }
-        $now = Get-Date
+        # "Now" in the chosen time base (UTC base: the UTC clock)
+        $now = if ($cboTb.SelectedIndex -eq 1) { (Get-Date).ToUniversalTime() } else { Get-Date }
         $avail = if ($tAvail.Now.Checked) { $now } else { $tAvail.Picker.Value }
         $dead  = $null
         if ($rbReq.Checked) {
@@ -181,6 +182,16 @@ function Format-SamDeploySummary {
 }
 
 # New-CMApplicationDeployment parameters for one application (also shown in the command window).
+# New-CMApplicationDeployment converts the times it gets to UTC, and the site then
+# shows that UTC clock time as client local time (5:22 PM became 12:22 AM the next
+# day). A time marked as UTC is not converted, so it is stored exactly as typed -
+# in the chosen time base (client local time or UTC).
+function ConvertTo-SamCmTime {
+    param($Time)
+    if ($null -eq $Time) { return $null }
+    return [DateTime]::SpecifyKind([DateTime]$Time, [DateTimeKind]::Utc)
+}
+
 function Get-SamDeployParams {
     param([string]$AppName, $Opt)
     $dp = @{
@@ -188,7 +199,7 @@ function Get-SamDeployParams {
         CollectionName             = $Opt.CollectionName
         DeployAction               = 'Install'
         DeployPurpose              = $Opt.Purpose
-        AvailableDateTime          = $Opt.AvailableTime
+        AvailableDateTime          = (ConvertTo-SamCmTime $Opt.AvailableTime)
         TimeBaseOn                 = $Opt.TimeBase
         PersistOnWriteFilterDevice = $false
         EnableMomAlert             = $false
@@ -196,7 +207,7 @@ function Get-SamDeployParams {
         UseMeteredNetwork          = $false
     }
     if ($Opt.Purpose -eq 'Required') {
-        $dp['DeadlineDateTime']           = $Opt.DeadlineTime
+        $dp['DeadlineDateTime']           = (ConvertTo-SamCmTime $Opt.DeadlineTime)
         $dp['UserNotification']           = 'DisplaySoftwareCenterOnly'
         $dp['OverrideServiceWindow']      = $true
         $dp['RebootOutsideServiceWindow'] = $false
@@ -217,6 +228,8 @@ function Get-SamDeployCommandText {
         $lines.Add("# ---- $n")
         if ($Opt.Distribute -and $S.Settings.DPGroup) { $lines.Add('Start-CMContentDistribution -ApplicationName ' + (Format-SamCode ([string]$n)) + ' -DistributionPointGroupName ' + (Format-SamCode ([string]$S.Settings.DPGroup))) }
         $lines.Add('$dp = ' + (Format-SamCode (Get-SamDeployParams -AppName $n -Opt $Opt)))
+        $lines.Add("`$dp.AvailableDateTime = [DateTime]::SpecifyKind(`$dp.AvailableDateTime, 'Utc')   # stored as typed (the cmdlet would shift it to UTC)")
+        if ($Opt.Purpose -eq 'Required') { $lines.Add("`$dp.DeadlineDateTime = [DateTime]::SpecifyKind(`$dp.DeadlineDateTime, 'Utc')") }
         $lines.Add('New-CMApplicationDeployment @dp')
         $lines.Add('Set-CMApplicationDeployment -ApplicationName ' + (Format-SamCode ([string]$n)) + ' -CollectionName ' + (Format-SamCode ([string]$Opt.CollectionName)) + ' -EnableRepair $true')
     }

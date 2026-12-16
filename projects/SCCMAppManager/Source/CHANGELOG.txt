@@ -2,6 +2,12 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.1.2 (2026-12-16)  Deploy: times stored as typed
+  Fixed   : Deploy... stored the available time and deadline shifted by the UTC offset
+            (5:22 PM local showed as 12:22 AM the next day): New-CMApplicationDeployment
+            converts the times to UTC. They are now passed so the site keeps them exactly
+            as typed, in the chosen time base. "Now" with UTC time base uses the UTC clock.
+
 v1.1.1 (2026-12-16)  Detection script shown line by line
   Fixed   : Create Application Update showed the detection script (and other
             multi-line values) on one line: SCCM keeps them with LF line breaks,
