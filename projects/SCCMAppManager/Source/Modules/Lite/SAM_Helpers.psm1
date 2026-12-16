@@ -221,7 +221,8 @@ function Get-SamRobocopyArgs {
 
 function Get-SamRobocopyCode {
     param([string]$Source, [string]$Destination, $ExcludeFiles = @())
-    $log = [IO.Path]::Combine([string]$global:SAM.LogDir, 'Robocopy', 'robocopy_<time>.log')
+    # Not [IO.Path]::Combine: '<' and '>' are invalid path characters there (PS 5.1 throws)
+    $log = ([string]$global:SAM.LogDir).TrimEnd('\') + '\Robocopy\robocopy_<time>.log'
     return ('Start-Process -FilePath robocopy.exe -ArgumentList ' + (Format-AppCommandValue (Get-SamRobocopyArgs -Source $Source -Destination $Destination -LogPath $log -ExcludeFiles $ExcludeFiles)) + ' -WindowStyle Hidden -Wait   # exit 0-7 = OK')
 }
 
