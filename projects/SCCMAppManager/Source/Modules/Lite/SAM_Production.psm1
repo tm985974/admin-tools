@@ -264,12 +264,6 @@ function Get-SamMissingFolders {
     return @($out.ToArray())
 }
 
-# One new device collection folder (New-Item on the site drive).
-function New-SamCmFolder {
-    param([string]$Parent, [string]$Name)
-    Invoke-SamCM { New-Item -Path $Parent -Name $Name -ItemType Directory -ErrorAction Stop | Out-Null }
-}
-
 # Command window lines that create the plan's missing collections.
 function Get-SamCollectionCreateLines {
     param($Plan)

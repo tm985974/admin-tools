@@ -54,6 +54,12 @@ function Invoke-SamCM {
     finally { Pop-Location }
 }
 
+# One new device collection folder (New-Item on the site drive).
+function New-SamCmFolder {
+    param([string]$Parent, [string]$Name)
+    Invoke-SamCM { New-Item -Path $Parent -Name $Name -ItemType Directory -ErrorAction Stop | Out-Null }
+}
+
 function Disconnect-Sam {
     $S = $global:SAM
     if ($S.Cim) { try { Remove-CimSession -CimSession $S.Cim -ErrorAction SilentlyContinue } catch { } }
