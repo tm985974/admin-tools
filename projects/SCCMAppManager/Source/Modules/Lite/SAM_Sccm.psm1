@@ -187,6 +187,7 @@ function Build-SamCoreIndexes {
         else { $collFolder[[string]$m.InstanceKey] = $collPaths[[int]$m.ContainerNodeID] }
     }
     $c.FolderPaths = @($appPaths.Values | Sort-Object)
+    $c.DeviceFolderPaths = @((Get-SamFolderPaths @($Nodes | Where-Object { [int]$_.ObjectType -eq 5000 })).Values | Sort-Object)
 
     # ---- application deployments ----
     $depCount = @{}; $testSet = @{}

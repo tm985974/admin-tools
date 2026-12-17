@@ -59,6 +59,7 @@ function New-SamEmptyCache {
         AppsByName        = @{}
         AppsByBase        = @{}
         FolderPaths       = @()
+        DeviceFolderPaths = @()      # device collection folders ("Software\Vendors")
         AppFolder         = @{}
         DeployedTo        = @{}      # app name -> @{ collection name = $true }
         AppsByCollection  = @{}      # collection name -> ArrayList of app names

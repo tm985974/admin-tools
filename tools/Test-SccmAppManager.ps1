@@ -310,7 +310,7 @@ $colls = @((New-Coll 'Firefox Installed' 'Vulnerabilities'), (New-Coll 'Firefox 
 $apps = @((New-App 'Firefox ESR 140.13.0' 'Firefox ESR' '140.13.0'), (New-App 'Firefox ESR 140.17.0' 'Firefox ESR' '140.17.0'), (New-App 'Visio 2024' 'Visio' '2024'), (New-App 'Zoom 6.1' 'Zoom' '6.1'))
 $deps = @((New-Dep 'Firefox ESR 140.13.0' 'Firefox ESR != 140.13.0' 'Required'), (New-Dep 'Firefox ESR 140.13.0' 'Firefox Not Installed' 'Available'),
     (New-Dep 'Firefox ESR 140.13.0' 'Test Lab' 'Required'), (New-Dep 'Firefox ESR 140.13.0' 'Pilot PCs' 'Available'), (New-Dep 'Firefox ESR 140.17.0' 'Test Lab' 'Required'))
-$cache = @{ Loaded = $true; Collections = $colls; CollectionsByName = @{}; AppsByName = @{}; AppsByBase = @{}; Assignments = $deps; DeployedTo = @{}; FolderPaths = @() }
+$cache = @{ Loaded = $true; Collections = $colls; CollectionsByName = @{}; AppsByName = @{}; AppsByBase = @{}; Assignments = $deps; DeployedTo = @{}; FolderPaths = @(); DeviceFolderPaths = @('Master Collections', 'Software', 'Testing', 'Vulnerabilities') }
 foreach ($c in $colls) { $cache.CollectionsByName[$c.Name] = $c }
 foreach ($a in $apps) { $cache.AppsByName[$a.Name] = $a; if (-not $cache.AppsByBase.ContainsKey($a.BaseName)) { $cache.AppsByBase[$a.BaseName] = New-Object System.Collections.ArrayList }; [void]$cache.AppsByBase[$a.BaseName].Add($a) }
 foreach ($d in $deps) { if (-not $cache.DeployedTo.ContainsKey($d.AppName)) { $cache.DeployedTo[$d.AppName] = @{} }; $cache.DeployedTo[$d.AppName][$d.Collection] = $true }
@@ -419,6 +419,26 @@ Check 'window: 3 rows, old collections grid, Create enabled' ($ui.State.Grid.Row
 $ui.Form.Dispose()
 $ui = New-SamCollectionCheckDialog -Plan $pc
 Check 'window: nothing missing -> Create disabled, old collection shown' (-not $ui.State.CreateButton.Enabled -and $ui.State.OldGrid.Rows.Count -eq 1)
+$ui.Form.Dispose()
+
+# ---------------- folder for new collections ----------------
+Write-Host 'Collection folder'
+$mf = @(Get-SamMissingFolders 'Software\Vendors\Zoom')
+Check 'missing folders: only the new levels, in order' ($mf.Count -eq 2 -and $mf[0].Path -eq 'Software\Vendors' -and $mf[0].Parent -eq 'T01:\DeviceCollection\Software' -and $mf[1].Name -eq 'Zoom' -and $mf[1].Parent -eq 'T01:\DeviceCollection\Software\Vendors') (($mf | ForEach-Object { "$($_.Parent)|$($_.Name)" }) -join '; ')
+Check 'existing folder: nothing to create' (@(Get-SamMissingFolders 'vulnerabilities').Count -eq 0 -and @(Get-SamMissingFolders '').Count -eq 0)
+function global:New-SamCmFolder { param($Parent, $Name) [void]$global:Calls.Add("NewFolder $Parent\$Name") }
+$pf = New-SamCollectionCheckPlan -App $cache.AppsByName['Zoom 6.1']
+$pf.Folder = 'Software\Vendors'
+$cl = (@(Get-SamCollectionCreateLines $pf) -join "`n")
+Check 'command text creates the folder first' ($cl.Contains("New-Item -Path 'T01:\DeviceCollection\Software' -Name 'Vendors' -ItemType Directory") -and $cl.IndexOf('New-Item') -lt $cl.IndexOf('New-CMDeviceCollection'))
+Check 'checks say a folder will be created' (@(Get-SamCollectionCheckChecks -Plan $pf | Where-Object { $_.Text -eq 'New folder: Device Collections\Software\Vendors' }).Count -eq 1)
+$global:Calls.Clear()
+[void](Invoke-SamCollectionCreates $pf)
+$seq = @($global:Calls)
+Check 'run: folder made once, before the collections, collections moved into it' ($seq[0] -eq 'NewFolder T01:\DeviceCollection\Software\Vendors' -and @($seq | Where-Object { $_ -like 'NewFolder*' }).Count -eq 1 -and @($seq | Where-Object { $_ -like 'Move-CMObject*Software\Vendors*' }).Count -eq 2) ($seq -join ' | ')
+Check 'run: the new folder is known afterwards' (@(Get-SamMissingFolders 'Software\Vendors').Count -eq 0)
+$ui = New-SamCollectionCheckDialog -Plan (New-SamCollectionCheckPlan -App $cache.AppsByName['Zoom 6.1'])
+Check 'window: folder is a dropdown of the folders' ($ui.State.Folder -is [System.Windows.Forms.ComboBox] -and $ui.State.Folder.Items.Count -ge 4 -and $ui.State.Folder.Text -eq 'Vulnerabilities')
 $ui.Form.Dispose()
 
 Write-Host ''

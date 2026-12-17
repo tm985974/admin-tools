@@ -66,6 +66,8 @@ function Get-SamCollectionCheckChecks {
         if (-not $ev -or $ev.Type -ne 'Device') { & $add 'Error' 'Pick the collection that means "everyone" (new collections are limited to it; Not Installed = its members minus Installed).' }
         if (@($creating | Where-Object { $_.Kind -eq 'Installed' }).Count -and -not ([string]$P.ProductPattern).Trim('% ')) { & $add 'Error' 'Type the installed software name for the Installed query.' }
         foreach ($n in $creating) { & $add 'Info' "Will create '$($n.Name)': $($n.What)" }
+        foreach ($mf in @(Get-SamMissingFolders $P.Folder)) { & $add 'Info' "New folder: Device Collections\$($mf.Path)" }
+        if (-not ([string]$P.Folder).Trim()) { & $add 'Info' 'No folder picked: new collections go in the root of Device Collections.' }
     }
     $busy = @($P.OldCollections | Where-Object { $_.Deployments -ne '(nothing)' })
     if (@($P.OldCollections).Count) { & $add 'Info' "$(@($P.OldCollections).Count) per-version collection(s) of this product ($($busy.Count) still with deployments) - delete them on the Collections tab once nothing is deployed to them." }
@@ -89,6 +91,18 @@ function Invoke-SamCheckCollections {
     if (-not (Confirm-SamBatch 'Create collections' 'Create these collections?' @($creates | ForEach-Object { "$($_.Name): $($_.What)" }) -Code $code)) { Write-SamLog '  Cancelled.'; return }
     if (Invoke-SamCollectionCreates $plan) { Write-SamLog "Created $($creates.Count) collection(s) for $($plan.Prefix)." -Level Success }
     Invoke-SamAfterSccmChange
+}
+
+# Every device collection folder to pick from; a path typed that does not exist is created.
+function New-SamFolderCombo {
+    param([int]$X, [int]$Y, [string]$Text)
+    $c = New-Object System.Windows.Forms.ComboBox
+    $c.Location = New-Object System.Drawing.Point($X, $Y); $c.Width = 300
+    $c.DropDownStyle = 'DropDown'; $c.AutoCompleteMode = 'SuggestAppend'; $c.AutoCompleteSource = 'ListItems'; $c.MaxDropDownItems = 25
+    foreach ($f in @($global:SAM.Cache.DeviceFolderPaths)) { if ($f) { [void]$c.Items.Add([string]$f) } }
+    $c.Text = $Text
+    Set-AppToolTip -Control $c -Text 'Pick a Device Collections folder (sub folders as Parent\Child). A path that does not exist yet is created. Blank = the root.'
+    return $c
 }
 
 function New-SamCollectionCheckDialog {
@@ -121,7 +135,7 @@ function New-SamCollectionCheckDialog {
     foreach ($c in @($S.Cache.Collections | Where-Object { $_.Type -eq 'Device' } | Sort-Object Name)) { [void]$cboEv.Items.Add($c.Name) }
     $cboEv.Text = [string]$Plan.Everyone
     & $lbl 'Folder for new collections:' 550 36
-    $txtFolder = New-Object System.Windows.Forms.TextBox; $txtFolder.Location = New-Object System.Drawing.Point(720, 36); $txtFolder.Width = 200; $txtFolder.Text = $Plan.Folder
+    $txtFolder = New-SamFolderCombo -X 720 -Y 36 -Text $Plan.Folder
     $opt.Controls.AddRange(@($txtPrefix, $txtPat, $cboEv, $txtFolder))
     $st.Prefix = $txtPrefix; $st.Pattern = $txtPat; $st.Everyone = $cboEv; $st.Folder = $txtFolder
 

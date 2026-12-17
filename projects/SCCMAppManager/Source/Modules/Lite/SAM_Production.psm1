@@ -196,6 +196,8 @@ function Get-SamProductionChecks {
         if (-not $ev -or $ev.Type -ne 'Device') { & $add 'Error' 'Pick the collection that means "everyone" (Available to all = its members).' }
         if (@($creating | Where-Object { $_.Kind -eq 'Installed' }).Count -and -not ([string]$P.ProductPattern).Trim('% ')) { & $add 'Error' 'Type the installed software name for the Installed query.' }
         foreach ($n in $creating) { & $add 'Info' "Will create '$($n.Name)': $($n.What)" }
+        foreach ($mf in @(Get-SamMissingFolders $P.Folder)) { & $add 'Info' "New folder: Device Collections\$($mf.Path)" }
+        if (-not ([string]$P.Folder).Trim()) { & $add 'Info' 'No folder picked: new collections go in the root of Device Collections.' }
     }
     if ($P.DeadlineDays -lt 0) { & $add 'Error' 'The deadline cannot be in the past.' }
     if (-not $P.TestDeployed) { & $add 'Warning' "$($P.AppName) is not deployed to a test collection yet." }
@@ -244,6 +246,30 @@ function Get-SamProductionOpts {
     }
 }
 
+# Device collection folders of a path that do not exist yet, in order:
+# "Software\Vendors" with only "Software" existing -> @{ Parent = '<SITE>:\DeviceCollection\Software'; Name = 'Vendors' }.
+function Get-SamMissingFolders {
+    param([string]$Folder)
+    $site = [string]$global:SAM.Settings.SiteCode
+    $parts = @(([string]$Folder).Trim().Trim('\') -split '\\' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    $have = @{}
+    foreach ($f in @($global:SAM.Cache.DeviceFolderPaths)) { if ($f) { $have[([string]$f).ToLower()] = $true } }
+    $out = New-Object System.Collections.ArrayList
+    for ($i = 0; $i -lt $parts.Count; $i++) {
+        $path = ($parts[0..$i] -join '\')
+        if ($have[$path.ToLower()]) { continue }
+        $parent = "$($site):\DeviceCollection" + $(if ($i -gt 0) { '\' + ($parts[0..($i - 1)] -join '\') } else { '' })
+        [void]$out.Add([pscustomobject]@{ Parent = $parent; Name = $parts[$i]; Path = $path })
+    }
+    return @($out.ToArray())
+}
+
+# One new device collection folder (New-Item on the site drive).
+function New-SamCmFolder {
+    param([string]$Parent, [string]$Name)
+    Invoke-SamCM { New-Item -Path $Parent -Name $Name -ItemType Directory -ErrorAction Stop | Out-Null }
+}
+
 # Command window lines that create the plan's missing collections.
 function Get-SamCollectionCreateLines {
     param($Plan)
@@ -253,6 +279,9 @@ function Get-SamCollectionCreateLines {
     $lines = New-Object System.Collections.Generic.List[string]
     $creates = @(Get-SamProductionCreates $P)
     if ($creates.Count) { $lines.Add('# ---- new collections'); $lines.Add('$daily = New-CMSchedule -RecurInterval Days -RecurCount 1') }
+    if ($creates.Count -and ([string]$P.Folder).Trim()) {
+        foreach ($mf in @(Get-SamMissingFolders $P.Folder)) { $lines.Add("New-Item -Path $(Format-SamCode $mf.Parent) -Name $(Format-SamCode $mf.Name) -ItemType Directory   # new folder") }
+    }
     foreach ($n in $creates) {
         $nm = Format-SamCode $n.Name
         if ($n.Kind -eq 'Available') { $lines.Add("New-CMDeviceCollection -Name $nm -LimitingCollectionName $(Format-SamCode $ev) -RefreshType Manual") }
@@ -275,6 +304,13 @@ function Invoke-SamCollectionCreates {
     $site = [string]$S.Settings.SiteCode
     $ev = ([string]$P.Everyone).Trim()
     $prefix = ([string]$P.Prefix).Trim()
+    $useFolder = [bool](([string]$P.Folder).Trim())
+    if ($useFolder -and @(Get-SamProductionCreates $P).Count) {
+        foreach ($mf in @(Get-SamMissingFolders $P.Folder)) {
+            try { New-SamCmFolder -Parent $mf.Parent -Name $mf.Name; Write-SamLog "  Created folder $($mf.Path)" -Level Success; $S.Cache.DeviceFolderPaths = @($S.Cache.DeviceFolderPaths) + $mf.Path }
+            catch { Write-SamLog "  Could not create folder '$($mf.Path)': $($_.Exception.Message) - the collections stay in the root" -Level Warning; $useFolder = $false; break }
+        }
+    }
     foreach ($n in @(Get-SamProductionCreates $P)) {
         try {
             Invoke-SamCM {
@@ -293,7 +329,7 @@ function Invoke-SamCollectionCreates {
             try { $S.App.LogAction("Created collection '$($n.Name)': $($n.What)") } catch { }
         }
         catch { Write-SamLog "  Could not create '$($n.Name)': $($_.Exception.Message)" -Level Error; return $false }
-        if (([string]$P.Folder).Trim()) {
+        if ($useFolder) {
             try { Invoke-SamCM { Move-CMObject -InputObject (Get-CMDeviceCollection -Name $n.Name -ErrorAction Stop) -FolderPath "$($site):\DeviceCollection\$(([string]$P.Folder).Trim('\ '))" -ErrorAction Stop } }
             catch { Write-SamLog "  '$($n.Name)' left in the root: $($_.Exception.Message)" -Level Warning }
         }
@@ -412,7 +448,7 @@ function New-SamProductionDialog {
     foreach ($c in @($S.Cache.Collections | Where-Object { $_.Type -eq 'Device' } | Sort-Object Name)) { [void]$cboEv.Items.Add($c.Name) }
     $cboEv.Text = [string]$Plan.Everyone
     [void](& $lbl 'Folder for new collections:' 550 66)
-    $txtFolder = New-Object System.Windows.Forms.TextBox; $txtFolder.Location = New-Object System.Drawing.Point(720, 66); $txtFolder.Width = 200; $txtFolder.Text = $Plan.Folder
+    $txtFolder = New-SamFolderCombo -X 720 -Y 66 -Text $Plan.Folder
     [void](& $lbl 'Required deadline: days after now' 12 94)
     $numDays = New-Object System.Windows.Forms.NumericUpDown
     $numDays.Location = New-Object System.Drawing.Point(250, 92); $numDays.Width = 60; $numDays.Minimum = 0; $numDays.Maximum = 90; $numDays.Value = [decimal][math]::Max(0, [math]::Min(90, [int]$Plan.DeadlineDays))

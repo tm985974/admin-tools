@@ -2,6 +2,12 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.3.1 (2026-12-17)  Folder for new collections: pick or create
+  Changed : Check product collections / Deploy to production: "Folder for new collections"
+            is a list of every Device Collections folder (sub folders as Parent\Child). A
+            path that does not exist yet is created first (New-Item on the site drive), so
+            new collections no longer end up in the root by accident.
+
 v1.3.0 (2026-12-17)  Check product collections
   Added   : Software tab > right-click > Check product collections...: the product's
             <name> Installed / Not Installed / Available collections (found by name), the
