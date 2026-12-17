@@ -98,7 +98,7 @@ function Update-SamProductionStatus {
         $c = $S.Cache.CollectionsByName[[string]$r.Collection]
         $dep = $S.Cache.DeployedTo[[string]$P.AppName]
         if ($c -and $c.Type -ne 'Device') { $r.Status = 'NOT a device collection' }
-        elseif ($c -and $dep -and $dep[$c.Name]) { $r.Status = 'already deployed'; $r.Use = $false }
+        elseif ($c -and $dep -and $dep[$c.Name] -and $P.Mode -ne 'Check') { $r.Status = 'already deployed'; $r.Use = $false }
         elseif ($c) { $r.Status = 'exists' }
         elseif ($r.Kind -and $r.Collection -eq ("$(([string]$P.Prefix).Trim()) $($r.Kind)").Trim()) { $r.Status = $(if ($P.IsAdmin) { 'will be created' } else { 'missing (admin creates it)' }) }
         else { $r.Status = 'NOT FOUND' }
@@ -244,7 +244,8 @@ function Get-SamProductionOpts {
     }
 }
 
-function Get-SamProductionCommandText {
+# Command window lines that create the plan's missing collections.
+function Get-SamCollectionCreateLines {
     param($Plan)
     $P = $Plan
     $site = [string]$global:SAM.Settings.SiteCode
@@ -263,19 +264,11 @@ function Get-SamProductionCommandText {
         }
         if (([string]$P.Folder).Trim()) { $lines.Add("Move-CMObject -InputObject (Get-CMDeviceCollection -Name $nm) -FolderPath $(Format-SamCode ("$($site):\DeviceCollection\$(([string]$P.Folder).Trim('\ '))"))") }
     }
-    foreach ($o in @(Get-SamProductionOpts $P)) {
-        $t = Get-SamDeployCommandText -AppNames @($P.AppName) -Opt $o
-        foreach ($l in ($t -split "`r`n")) { if ($l -notmatch '^(Import-Module|Set-Location|# ConfigMgr console)') { $lines.Add($l) } }
-    }
-    $rm = @($P.Removes | Where-Object { $_.Remove })
-    if ($P.IsAdmin -and $rm.Count) {
-        $lines.Add('# ---- older versions: production deployments deleted')
-        foreach ($d in $rm) { $lines.Add('Remove-CMApplicationDeployment -Name ' + (Format-SamCode $d.Application) + ' -CollectionName ' + (Format-SamCode $d.Collection) + ' -Force') }
-    }
-    return (Get-SamCmCode -Lines $lines -Note "Deploy to production: $($P.AppName)")
+    return @($lines.ToArray())
 }
 
-function Invoke-SamProductionPlan {
+# Creates the plan's missing collections (Installed first). $false = one failed (stop).
+function Invoke-SamCollectionCreates {
     param($Plan)
     $P = $Plan
     $S = $global:SAM
@@ -305,6 +298,36 @@ function Invoke-SamProductionPlan {
             catch { Write-SamLog "  '$($n.Name)' left in the root: $($_.Exception.Message)" -Level Warning }
         }
     }
+    return $true
+}
+
+function Get-SamProductionCommandText {
+    param($Plan)
+    $P = $Plan
+    $site = [string]$global:SAM.Settings.SiteCode
+    $ev = ([string]$P.Everyone).Trim()
+    $lines = New-Object System.Collections.Generic.List[string]
+    foreach ($l in @(Get-SamCollectionCreateLines $P)) { $lines.Add($l) }
+    foreach ($o in @(Get-SamProductionOpts $P)) {
+        $t = Get-SamDeployCommandText -AppNames @($P.AppName) -Opt $o
+        foreach ($l in ($t -split "`r`n")) { if ($l -notmatch '^(Import-Module|Set-Location|# ConfigMgr console)') { $lines.Add($l) } }
+    }
+    $rm = @($P.Removes | Where-Object { $_.Remove })
+    if ($P.IsAdmin -and $rm.Count) {
+        $lines.Add('# ---- older versions: production deployments deleted')
+        foreach ($d in $rm) { $lines.Add('Remove-CMApplicationDeployment -Name ' + (Format-SamCode $d.Application) + ' -CollectionName ' + (Format-SamCode $d.Collection) + ' -Force') }
+    }
+    return (Get-SamCmCode -Lines $lines -Note "Deploy to production: $($P.AppName)")
+}
+
+function Invoke-SamProductionPlan {
+    param($Plan)
+    $P = $Plan
+    $S = $global:SAM
+    $site = [string]$S.Settings.SiteCode
+    $ev = ([string]$P.Everyone).Trim()
+    $prefix = ([string]$P.Prefix).Trim()
+    if (-not (Invoke-SamCollectionCreates $P)) { return $false }
     $ok = 0; $opts = @(Get-SamProductionOpts $P)
     foreach ($o in $opts) {
         Write-SamLog "[$($P.AppName)] $($o.Purpose) -> $($o.CollectionName)"

@@ -2,6 +2,12 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.3.0 (2026-12-17)  Check product collections
+  Added   : Software tab > right-click > Check product collections...: the product's
+            <name> Installed / Not Installed / Available collections (found by name), the
+            missing ones created without deploying anything (admin), and its per-version
+            collections listed with what is still deployed to them.
+
 v1.2.1 (2026-12-17)  Version format taken from the previous version
   Fixed   : Create Application Update used an EXE's product version (Notepad++ "8.99")
             where the registry has the file version (8.9.9). The previous installer (in

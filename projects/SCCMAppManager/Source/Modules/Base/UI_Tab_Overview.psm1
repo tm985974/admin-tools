@@ -59,6 +59,8 @@ function New-OverviewTab {
     Add-Bullet 'New software: choose Available to all (Required to <name> Installed, Available to <name> Not Installed) or Licensed (Available to <name> Available, a collection you add devices to). Missing collections are created (admin): Installed by an installed-software query, Not Installed = the collection you pick minus Installed, Available empty.'
     Add-Bullet 'Then the older versions'' production deployments are deleted (admin) - an old Required deployment would otherwise put the old version back. Settings: Environment > SCCM Site (test folder, everyone collection, folder, deadline days).'
 
+    Add-Bullet 'Right-click > Check product collections...: shows the product''s Installed / Not Installed / Available collections and creates the missing ones (admin) without deploying; lists its old per-version collections to delete.'
+
     Add-Section 'JSON files (optional)'
     Add-Bullet 'Export to JSON saves an application as <JSON folder>\<App>_<SITE>.json (a snapshot). Create from JSON creates applications from such files; Copy JSON to environment makes one for another site with its paths re-pointed.'
 

@@ -48,6 +48,7 @@ function New-SamSoftwareTab {
             -Menu @(
                 @{ Text = 'Create Application Update...'; Bold = $true; Single = $true; Click = { param($Sel) Invoke-SamAppUpdate -AppName ([string]$Sel[0].Name) } },
                 @{ Text = 'Deploy to production...'; Bold = $true; Single = $true; Click = { param($Sel) Invoke-SamDeployToProduction -AppName ([string]$Sel[0].Name) } },
+                @{ Text = 'Check product collections...'; Single = $true; Click = { param($Sel) Invoke-SamCheckCollections -AppName ([string]$Sel[0].Name) } },
                 @{ Separator = $true },
                 @{ Text = 'Deploy...'; Click = { param($Sel) Invoke-SamDeployApps -AppNames @($Sel | ForEach-Object { $_.Name }) } },
                 @{ Text = 'Show deployments'; Single = $true; Dialog = $true; Click = { param($Sel) Show-SamAppDeployments -App $Sel[0] } },

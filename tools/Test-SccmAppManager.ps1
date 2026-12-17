@@ -27,7 +27,7 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     else { $script:fail++; Write-Host "  FAIL  $Name $Detail" -ForegroundColor Red; if ($env:GITHUB_ACTIONS) { Write-Host "::error::$Name $Detail" } }
 }
 
-foreach ($m in 'Base\Services_Commands', 'Lite\SAM_Log', 'Lite\SAM_Helpers', 'Lite\SAM_Ui', 'Lite\SAM_Grid', 'Lite\SAM_Export', 'Lite\SAM_CopyEnv', 'Lite\SAM_Deploy', 'Lite\SAM_AppCreate', 'Lite\SAM_UpdatePlan', 'Lite\SAM_UpdateWizard', 'Lite\SAM_Production') {
+foreach ($m in 'Base\Services_Commands', 'Lite\SAM_Log', 'Lite\SAM_Helpers', 'Lite\SAM_Ui', 'Lite\SAM_Grid', 'Lite\SAM_Export', 'Lite\SAM_CopyEnv', 'Lite\SAM_Deploy', 'Lite\SAM_AppCreate', 'Lite\SAM_UpdatePlan', 'Lite\SAM_UpdateWizard', 'Lite\SAM_Production', 'Lite\SAM_CollectionCheck') {
     $text = [System.IO.File]::ReadAllText((Join-Path $src "Modules\$m.psm1"))
     New-Module -Name (Split-Path $m -Leaf) -ScriptBlock ([scriptblock]::Create($text)) | Import-Module -Global -Force
 }
@@ -396,6 +396,29 @@ Check 'Deploy refused without the everyone collection' (-not (& $st.TryDeploy))
 $st.Everyone.Text = 'All Workstations'
 & $st.SetAccess 'Licensed'
 Check 'licensed in the window: two rows' ($st.Grid.Rows.Count -eq 2 -and $pv.Access -eq 'Licensed')
+$ui.Form.Dispose()
+
+# ---------------- Check product collections ----------------
+Write-Host 'Check product collections'
+$pc = New-SamCollectionCheckPlan -App $cache.AppsByName['Firefox ESR 140.17.0'] -DisplayName 'Firefox'
+Check 'Firefox: Installed + Not Installed exist, Available missing and not ticked' (
+    @($pc.Rows | Where-Object { $_.Collection -eq 'Firefox Installed' -and $_.Status -eq 'exists' }).Count -eq 1 -and
+    @($pc.Rows | Where-Object { $_.Collection -eq 'Firefox Not Installed' -and $_.Status -eq 'exists' }).Count -eq 1 -and
+    @($pc.Rows | Where-Object { $_.Kind -eq 'Available' -and $_.Status -eq 'will be created' -and -not $_.Use }).Count -eq 1) (($pc.Rows | ForEach-Object { "$($_.Collection)>$($_.Status)>$($_.Use)" }) -join '; ')
+Check 'Firefox: nothing to create by default' (@(Get-SamProductionCreates $pc).Count -eq 0)
+Check 'Firefox: the per-version collection listed with its deployment' (@($pc.OldCollections).Count -eq 1 -and $pc.OldCollections[0].Name -eq 'Firefox ESR != 140.13.0' -and $pc.OldCollections[0].Deployments -like 'Firefox ESR 140.13.0 (Required)*')
+$pz = New-SamCollectionCheckPlan -App $cache.AppsByName['Zoom 6.1']
+Check 'Zoom: Installed + Not Installed ticked to create, Available not' ((@(Get-SamProductionCreates $pz) | ForEach-Object { $_.Name }) -join '|' -eq 'Zoom Installed|Zoom Not Installed')
+@($pz.Rows | Where-Object { $_.Kind -eq 'Available' })[0].Use = $true; Update-SamProductionStatus $pz
+Check 'Zoom: ticking Available adds it' (@(Get-SamProductionCreates $pz).Count -eq 3)
+$global:Calls.Clear()
+Check 'Zoom: create ran' ([bool](Invoke-SamCollectionCreates $pz))
+Check 'Zoom: three collections, no deployments' (@($global:Calls | Where-Object { $_ -like 'New-CMDeviceCollection*' }).Count -eq 3 -and -not @($global:Calls | Where-Object { $_ -like 'Deploy *' }).Count) ($global:Calls -join ' | ')
+$ui = New-SamCollectionCheckDialog -Plan (New-SamCollectionCheckPlan -App $cache.AppsByName['Zoom 6.1'])
+Check 'window: 3 rows, old collections grid, Create enabled' ($ui.State.Grid.Rows.Count -eq 3 -and $ui.State.CreateButton.Enabled -and [bool](& $ui.State.TryCreate))
+$ui.Form.Dispose()
+$ui = New-SamCollectionCheckDialog -Plan $pc
+Check 'window: nothing missing -> Create disabled, old collection shown' (-not $ui.State.CreateButton.Enabled -and $ui.State.OldGrid.Rows.Count -eq 1)
 $ui.Form.Dispose()
 
 Write-Host ''

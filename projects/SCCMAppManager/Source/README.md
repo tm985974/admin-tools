@@ -36,6 +36,9 @@ replaces `SCCM_App_Lifecycle_Manager.ps1` v8.4.
   (the picked "everyone" collection minus Installed), `<name> Available` (manual). Then
   the older versions' production deployments are deleted (admin). Collections are never
   changed by an update.
+- **Check product collections** (right-click): the product's three collections
+  (found by name), creates the missing ones without deploying anything (admin), and
+  lists its per-version collections that can be deleted once nothing uses them.
 - **Multi-site:** pick the environment (site) on the Environment tab. *Export to
   JSON* saves `<AppBaseName>_<SITE>.json` in the JSON folder; *Create from JSON*
   creates applications from such files; *Copy JSON to environment* re-points a
