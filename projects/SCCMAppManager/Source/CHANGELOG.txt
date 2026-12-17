@@ -2,6 +2,15 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.1 (2026-12-17)  Version format taken from the previous version
+  Fixed   : Create Application Update used an EXE's product version (Notepad++ "8.99")
+            where the registry has the file version (8.9.9). The previous installer (in
+            the current content folder) is now compared with the previous software and
+            detection versions, and the same format is used for the new installer (file
+            version, without trailing .0, 3 parts, product version, MSI ProductVersion,
+            file name). Without a match: the file version without trailing .0, flagged.
+  Added   : A list next to Software version with every version the new file offers.
+
 v1.2.0 (2026-12-16)  Deploy to production; "this version or newer" detection
   Added   : Software tab > right-click > Deploy to production...: the previous version's
             deployments (test collections left out) for the new version, collections with

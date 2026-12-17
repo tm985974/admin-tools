@@ -83,7 +83,7 @@ function New-SamUpdateDialog {
 
     $dlg = New-Object System.Windows.Forms.Form
     $dlg.Text = "Create Application Update - $($Plan.OldName)"
-    $dlg.Size = New-Object System.Drawing.Size(1180, 900)
+    $dlg.Size = New-Object System.Drawing.Size(1320, 900)
     $dlg.MinimumSize = New-Object System.Drawing.Size(900, 600)
     $dlg.StartPosition = 'CenterParent'
     $dlg.MinimizeBox = $false
@@ -95,7 +95,7 @@ function New-SamUpdateDialog {
     $head.Dock = 'Top'; $head.Height = 48; $head.Padding = New-Object System.Windows.Forms.Padding(10, 6, 10, 0)
     $head.Font = New-Object System.Drawing.Font('Segoe UI', 9.5, [System.Drawing.FontStyle]::Bold)
     $i = $Plan.Installer
-    $vtxt = if ($Plan.NewVersion) { "version $($Plan.NewVersion) (from the $($i.VersionSource))" } else { 'version not found in the file - type it below' }
+    $vtxt = if ($Plan.NewVersion) { "version $($Plan.NewVersion) (the $($Plan.VersionLabel))" } else { 'version not found in the file - type it below' }
     $head.Text = "Current: $($Plan.OldName)    ->    new installer: $($i.Name)  [$($i.Type), $vtxt" + $(if ($i.ProductCode) { ", ProductCode $($i.ProductCode)" } else { '' }) + ']' +
                  "`r`nRuns: " + $(if ($Plan.Launcher) { "$($Plan.Launcher) (launcher script, copied and kept)" } else { 'the installer directly' }) +
                  "    Old installer: " + $(if ($Plan.OldInstallerRel) { $Plan.OldInstallerRel } else { 'NOT FOUND - see Files' })
@@ -149,10 +149,14 @@ function New-SamUpdateDialog {
             $btnApply.Location = New-Object System.Drawing.Point(($xNew + 210), ($y - 4))
             $pgSet.Controls.Add($btnApply)
             $st.ApplyButton = $btnApply
-            $lv = New-Object System.Windows.Forms.Label
-            $lv.Text = '<- re-makes every New value from this version'; $lv.AutoSize = $true; $lv.ForeColor = [System.Drawing.Color]::DimGray
-            $lv.Location = New-Object System.Drawing.Point(($xNew + 346), ($y + 3))
-            $pgSet.Controls.Add($lv)
+            # Every version the new file offers (file / product version ...): picking one applies it
+            $cboVer = New-Object System.Windows.Forms.ComboBox
+            $cboVer.DropDownStyle = 'DropDownList'; $cboVer.Width = 300
+            $cboVer.Location = New-Object System.Drawing.Point(($xNew + 346), $y)
+            foreach ($cv in @($Plan.VersionCandidates)) { [void]$cboVer.Items.Add(('{0}   ({1})' -f $cv.Value, $cv.Label)) }
+            if (-not $cboVer.Items.Count) { [void]$cboVer.Items.Add('(no version in the file - type it)'); $cboVer.Enabled = $false }
+            $pgSet.Controls.Add($cboVer)
+            $st.VersionList = $cboVer
         }
         if ($r.Key -eq 'DetectVersion') {
             $ld = New-Object System.Windows.Forms.Label
@@ -292,6 +296,14 @@ function New-SamUpdateDialog {
         return ($errs -eq 0)
     }.GetNewClosure()
 
+    if ($st.VersionList.Enabled) {
+        $st.VersionList.Add_SelectionChangeCommitted({
+            Invoke-SamSafe 'Version' {
+                $cv = @($st.Plan.VersionCandidates)[$st.VersionList.SelectedIndex]
+                if ($cv) { $st.Boxes['NewVersion'].Text = $cv.Value; & $st.Apply }
+            }
+        }.GetNewClosure())
+    }
     $chkNewer.Add_CheckedChanged({
         if ($st.Loading) { return }
         Invoke-SamSafe 'Detect this version or newer' {

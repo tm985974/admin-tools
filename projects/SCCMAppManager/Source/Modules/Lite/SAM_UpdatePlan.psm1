@@ -65,6 +65,68 @@ function Get-SamVersionFromText {
     return $all[0].Value
 }
 
+# Ways to read a version from an installer. The registry DisplayVersion that detection
+# checks is whatever the installer writes: an MSI writes its ProductVersion; an EXE
+# installer often its file version without the trailing .0 (Notepad++: file 8.9.9.0,
+# product "8.99", registry 8.9.9). The rule that gave the PREVIOUS version's values
+# (its installer is in the current content folder) is used for the new one.
+$global:SamVersionRules = [ordered]@{
+    MSI      = 'MSI ProductVersion'
+    FileTrim = 'file version, trailing .0 dropped'
+    File3    = 'file version, 3 parts'
+    File     = 'file version'
+    Product  = 'product version'
+    File2    = 'file version, 2 parts'
+    FileName = 'file name'
+}
+
+function Get-SamVersionByRule {
+    param($Info, [string]$Rule)
+    if (-not $Info) { return '' }
+    $fv = [string]$Info.FileVersion
+    $parts = @($fv.Split('.') | Where-Object { $_ -ne '' })
+    switch ($Rule) {
+        'MSI'      { if ($Info.Extension -eq '.msi') { return [string]$Info.ProductVersion }; return '' }
+        'Product'  { if ($Info.Extension -ne '.msi') { return [string]$Info.ProductVersion }; return '' }
+        'File'     { return $fv }
+        'FileTrim' {
+            if (-not $parts.Count) { return '' }
+            while ($parts.Count -gt 2 -and $parts[$parts.Count - 1] -eq '0') { $parts = @($parts[0..($parts.Count - 2)]) }
+            return ($parts -join '.')
+        }
+        'File3'    { if ($parts.Count -ge 3) { return ($parts[0..2] -join '.') }; return '' }
+        'File2'    { if ($parts.Count -ge 2) { return ($parts[0..1] -join '.') }; return '' }
+        'FileName' { return (Get-SamVersionFromText ([IO.Path]::GetFileNameWithoutExtension([string]$Info.Name)) -Last) }
+    }
+    return ''
+}
+
+# Every different version the file offers: @{ Rule; Label; Value }.
+function Get-SamVersionCandidates {
+    param($Info)
+    $seen = @{}
+    foreach ($r in @($global:SamVersionRules.Keys)) {
+        $v = Get-SamVersionByRule $Info $r
+        if ($v -and -not $seen.ContainsKey($v)) { $seen[$v] = $true; [pscustomobject]@{ Rule = $r; Label = $global:SamVersionRules[$r]; Value = $v } }
+    }
+}
+
+# The rule that turns $Info into $Target ('' = none matches).
+function Find-SamVersionRule {
+    param($Info, [string]$Target)
+    if (-not $Info -or -not $Target) { return '' }
+    foreach ($r in @($global:SamVersionRules.Keys)) { if ((Get-SamVersionByRule $Info $r) -eq $Target) { return $r } }
+    return ''
+}
+
+# Without a previous version to learn from: MSI ProductVersion, else the file version
+# without trailing .0, else the product version, else the file name.
+function Get-SamDefaultVersionRule {
+    param($Info)
+    foreach ($r in @('MSI', 'FileTrim', 'Product', 'FileName')) { if (Get-SamVersionByRule $Info $r) { return $r } }
+    return ''
+}
+
 # The new installer: type, version (and where it came from), MSI ProductCode.
 function Get-SamInstallerFileInfo {
     param([string]$Path)
@@ -84,17 +146,17 @@ function Get-SamInstallerFileInfo {
         try {
             $vi = [Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
             $o.ProductVersion = Get-SamVersionFromText ([string]$vi.ProductVersion)
-            $o.FileVersion    = Get-SamVersionFromText ([string]$vi.FileVersion)
+            # The numeric parts (the text can be "8, 9, 9, 0" in old files)
+            if ($vi.FileMajorPart -or $vi.FileMinorPart -or $vi.FileBuildPart -or $vi.FilePrivatePart) {
+                $o.FileVersion = '{0}.{1}.{2}.{3}' -f $vi.FileMajorPart, $vi.FileMinorPart, $vi.FileBuildPart, $vi.FilePrivatePart
+            }
+            else { $o.FileVersion = Get-SamVersionFromText ([string]$vi.FileVersion) }
             $o.ProductName = ([string]$vi.ProductName).Trim(); $o.Publisher = ([string]$vi.CompanyName).Trim()
-            if ($o.ProductVersion) { $o.Version = $o.ProductVersion; $o.VersionSource = 'EXE product version' }
-            elseif ($o.FileVersion) { $o.Version = $o.FileVersion; $o.VersionSource = 'EXE file version' }
         }
         catch { }
     }
-    if (-not $o.Version) {
-        $v = Get-SamVersionFromText ([IO.Path]::GetFileNameWithoutExtension($Path)) -Last
-        if ($v) { $o.Version = $v; $o.VersionSource = 'file name' }
-    }
+    $rule = Get-SamDefaultVersionRule $o
+    if ($rule) { $o.Version = Get-SamVersionByRule $o $rule; $o.VersionSource = $global:SamVersionRules[$rule] }
     return $o
 }
 
@@ -413,6 +475,7 @@ function Get-SamPlanChecks {
     }
     else { & $add 'Warning' 'The detection script is not the standard one ($displayversion line): check every version in it.' }
     if ($P.Detection -and $P.OldDetection -and (([string]$P.Detection) -replace '\r', '') -ceq (([string]$P.OldDetection) -replace '\r', '') -and $P.NewVersion -ne $P.OldVersion) { & $add 'Warning' 'The detection script is unchanged - the new version would be detected as the old one.' }
+    foreach ($n in @($P.VersionNotes)) { & $add $n.Level $n.Text }
     foreach ($n in @($P.NotCopied)) { & $add 'Info' $n }
     return @($out.ToArray())
 }
@@ -507,6 +570,28 @@ function New-SamUpdatePlan {
         $fv = Get-SamVersionFromText ([IO.Path]::GetFileNameWithoutExtension($found.OldInstaller)) -Last
         if ($fv -and -not $versions.Contains($fv)) { [void]$versions.Add($fv) }
     }
+    # Version format: learned from the previous installer (software version and detection version separately)
+    $oldInfo = $null
+    if ($found.OldInstaller) {
+        $op = [IO.Path]::Combine($oldContent, $found.OldInstaller)
+        if ([IO.File]::Exists($op)) { $oldInfo = Get-SamInstallerFileInfo $op }
+    }
+    $notes = New-Object System.Collections.ArrayList
+    $pickVer = {
+        param([string]$OldValue, [string]$What)
+        $rule = Find-SamVersionRule $oldInfo $OldValue
+        $v = if ($rule) { Get-SamVersionByRule $inst $rule } else { '' }
+        if ($rule -and $v) {
+            [void]$notes.Add([pscustomobject]@{ Level = 'Info'; Text = "$What $v = the $($global:SamVersionRules[$rule]) of the new installer, as for the previous version ($OldValue)." })
+            return @($v, $global:SamVersionRules[$rule])
+        }
+        if ($OldValue -and $inst.Version -and $inst.Extension -ne '.msi') {
+            [void]$notes.Add([pscustomobject]@{ Level = 'Warning'; Text = "$What $($inst.Version) is the $($inst.VersionSource): the previous version ($OldValue) did not match any version of its installer - check it (the version list next to Software version shows every candidate)." })
+        }
+        return @([string]$inst.Version, [string]$inst.VersionSource)
+    }
+    $sv = & $pickVer $oldVersion 'Software version'
+    $dvr = if ($oldDetectVer) { & $pickVer $oldDetectVer 'Detection version' } else { $sv }
     $oldCode = [string]$dt.ProductCode
     if (-not $oldCode -and $found.OldInstaller -and $found.OldInstaller.ToLower().EndsWith('.msi')) {
         $oldCode = [string](Get-SamMsiProperties ([IO.Path]::Combine($oldContent, $found.OldInstaller)))['ProductCode']
@@ -537,7 +622,8 @@ function New-SamUpdatePlan {
         Launcher = $found.Launcher; OldInstallerRel = $found.OldInstaller
         OldInstallerName = $(if ($found.OldInstaller) { [IO.Path]::GetFileName($found.OldInstaller) } else { '' })
         Installer = $inst; NewInstallerRel = $newRel
-        NewVersion = [string]$inst.Version; DetectVersion = [string]$inst.Version
+        NewVersion = [string]$sv[0]; DetectVersion = [string]$dvr[0]; VersionLabel = [string]$sv[1]
+        VersionCandidates = @(Get-SamVersionCandidates $inst); VersionNotes = @($notes.ToArray())
         NewName = ''; NewDtName = ''; NewContent = ''; Install = ''; Uninstall = ''; Repair = ''; Detection = ''
         Files = @($fileRows.ToArray()); Hits = @()
         Supersede = $false; Distribute = [bool]($S -and $S.Settings.DPGroup)

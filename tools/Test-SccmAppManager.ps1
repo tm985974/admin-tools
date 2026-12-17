@@ -241,6 +241,41 @@ Check 'CR LF conversion' ((ConvertTo-SamCrLf "a`nb`r`nc`rd") -eq "a`r`nb`r`nc`r`
 Check 'references grid filled' ($ui.State.RefsGrid.Rows.Count -eq @($plan.Hits).Count -and $ui.State.Tabs.TabPages[2].Text -like '3. References (*')
 $ui.Form.Dispose()
 
+# ---------------- version format (file / product version) ----------------
+Write-Host 'Version format'
+$fake = [pscustomobject]@{ Name = 'npp.Installer.x64.exe'; Extension = '.exe'; FileVersion = '8.9.8.0'; ProductVersion = '8.98' }
+Check 'rules: trimmed / 3 parts / product' ((Get-SamVersionByRule $fake 'FileTrim') -eq '8.9.8' -and (Get-SamVersionByRule $fake 'File3') -eq '8.9.8' -and (Get-SamVersionByRule $fake 'Product') -eq '8.98')
+Check 'trim keeps 2 parts' ((Get-SamVersionByRule ([pscustomobject]@{ Name = 'x.exe'; Extension = '.exe'; FileVersion = '9.0.0.0' }) 'FileTrim') -eq '9.0')
+Check 'learned: registry 8.9.8 -> file version trimmed' ((Find-SamVersionRule $fake '8.9.8') -eq 'FileTrim')
+Check 'learned: registry 8.98 -> product version' ((Find-SamVersionRule $fake '8.98') -eq 'Product')
+Check 'learned: build number dropped -> 3 parts' ((Find-SamVersionRule ([pscustomobject]@{ Name = 'setup.exe'; Extension = '.exe'; FileVersion = '140.13.0.9123'; ProductVersion = '140.13.0esr' }) '140.13.0') -eq 'File3')
+Check 'nothing matches -> no rule' ((Find-SamVersionRule $fake '2024') -eq '')
+Check 'default for an EXE: file version without .0, not the product version' ((Get-SamDefaultVersionRule $fake) -eq 'FileTrim')
+
+# real EXEs with version resources (like Notepad++: file 8.9.x.0, product "8.9x")
+function New-TestExe([string]$Path, [string]$FileVer, [string]$ProdVer) {
+    [void](New-Item -ItemType Directory -Path (Split-Path $Path) -Force)
+    $cs = "using System.Reflection; [assembly: AssemblyFileVersion(`"$FileVer`")] [assembly: AssemblyInformationalVersion(`"$ProdVer`")] [assembly: AssemblyProduct(`"Notepad++`")] public static class P { public static void Main() { } }"
+    Add-Type -TypeDefinition $cs -OutputAssembly $Path -OutputType ConsoleApplication
+}
+$oldN = Join-Path $repo 'Notepad++\8.9.8'
+New-TestExe (Join-Path $oldN 'npp.8.9.8.Installer.x64.exe') '8.9.8.0' '8.98'
+New-TestExe (Join-Path $newDir 'npp.Installer.x64.exe') '8.9.9.0' '8.99'
+$ni = Get-SamInstallerFileInfo (Join-Path $newDir 'npp.Installer.x64.exe')
+Check 'EXE versions read' ($ni.FileVersion -eq '8.9.9.0' -and $ni.ProductVersion -eq '8.99') "file '$($ni.FileVersion)' product '$($ni.ProductVersion)'"
+$detN = $detectTemplate -replace 'Google Chrome', 'Notepad++' -replace '130\.0\.6723\.70', '8.9.8'
+$cfgN = New-TestConfig 'Notepad++ 8.9.8' '8.9.8' $oldN 'npp.8.9.8.Installer.x64.exe /S' '"%ProgramFiles%\Notepad++\uninstall.exe" /S' $detN ''
+$planN = New-SamUpdatePlan -Current ([pscustomobject]@{ Config = $cfgN; IconFile = ''; Blockers = @(); NotCopied = @() }) -InstallerPath (Join-Path $newDir 'npp.Installer.x64.exe')
+Check 'Notepad++: 8.9.9, not 8.99' ($planN.NewVersion -eq '8.9.9' -and $planN.DetectVersion -eq '8.9.9') "got '$($planN.NewVersion)' / '$($planN.DetectVersion)'"
+Check 'Notepad++: note says it matched the previous version' (@($planN.VersionNotes | Where-Object { $_.Level -eq 'Info' -and $_.Text -like '*as for the previous version*' }).Count -ge 1)
+Check 'Notepad++: every candidate offered' ((@($planN.VersionCandidates | ForEach-Object { $_.Value }) -join '|') -eq '8.9.9|8.9.9.0|8.99|8.9')
+Check 'Notepad++: install command gets the new file' ($planN.Install -eq 'npp.Installer.x64.exe /S')
+$ui = New-SamUpdateDialog -Plan $planN
+Check 'version list in the window' ($ui.State.VersionList.Items.Count -eq 4 -and $ui.State.VersionList.Enabled)
+$ui.State.Boxes['NewVersion'].Text = '8.99'; & $ui.State.Apply
+Check 'picking another version applies it (detection follows)' ($planN.NewName -eq 'Notepad++ 8.99' -and $planN.DetectVersion -eq '8.99')
+$ui.Form.Dispose()
+
 # ---------------- "this version or newer" detection ----------------
 Write-Host 'Detection: this version or newer'
 $expr = '$(try { [version]$dv -ge [version]$displayversion } catch { $dv -eq $displayversion })'
