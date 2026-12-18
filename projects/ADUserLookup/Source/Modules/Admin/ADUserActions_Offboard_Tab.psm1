@@ -222,12 +222,14 @@ function Build-OffboardPanel {
 
     # -- Target user list header + filter dropdown -----------------------------
     $lTarget           = New-Object System.Windows.Forms.Label
-    $lTarget.Text      = 'Target User List: (full list of AD users - select one or more)'
+    $lTarget.Text      = 'Target User List: (select one or more, or paste a list)'
     $lTarget.Location  = New-Object System.Drawing.Point(8, ($ly + 4))
-    $lTarget.Size      = New-Object System.Drawing.Size(($W - 300), 20)
+    $lTarget.Size      = New-Object System.Drawing.Size(($W - 410), 20)
     $lTarget.Font      = $F_UI_B
     $lTarget.ForeColor = [System.Drawing.Color]::FromArgb(0,80,160)
     $offSection.Controls.Add($lTarget)
+
+    $btnPaste = New-StdButton -Text 'Paste list...' -X ($W - 380) -Y $ly -W 104 -H 24 -Parent $offSection
 
     $lFilter           = New-Object System.Windows.Forms.Label
     $lFilter.Text      = 'Filter:'
@@ -270,6 +272,7 @@ function Build-OffboardPanel {
     # -- Wiring -----------------------------------------------------------------
     $btnPickOffOU.Add_Click({ $dn = Show-OUPicker -Context $script:UAContext; if ($dn) { $script:UAOffOUBox.Text = $dn } })
     $btnOffboard.Add_Click({ Invoke-Offboard })
+    $btnPaste.Add_Click({ Show-OffboardPasteDialog })
 
     $script:UAOffFilterCombo.Add_SelectedIndexChanged({
         if (Get-Command Update-OffboardTargetGrid -ErrorAction SilentlyContinue) {
@@ -296,9 +299,13 @@ function Build-OffboardPanel {
     }
     $Parent.Tag['Resets'].Add({
         $script:UAOffAllUsers = $null
+        $script:UAOffPasted = $null; $script:UAOffPastedSelect = $null
         if ($script:UAOffFilterCombo -and $script:UAOffFilterCombo.Items.Count -gt 0 -and
             $script:UAOffFilterCombo.SelectedIndex -ne 0) {
             $script:UAOffFilterCombo.SelectedIndex = 0
+        }
+        if ($script:UAOffFilterCombo -and $script:UAOffFilterCombo.Items.Contains('Pasted list')) {
+            $script:UAOffFilterCombo.Items.Remove('Pasted list')
         }
         if ($script:UAOffTargetGrid) {
             $script:UAOffTargetGrid.Rows.Clear()

@@ -2,6 +2,14 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.27 (2026-12-18)  Offboarding: paste a list of names or accounts
+  Added   : Bulk Operations > Offboard > Paste list...: paste accounts, DOMAIN\sam, UPN /
+            e-mail addresses, display names, "First Last" or "Last, First" (one per line,
+            or separated by ; or commas). Find accounts matches them against the loaded
+            user list (no extra AD query); Use these accounts shows them with the new
+            "Pasted list" filter, the single matches selected. Several matches are shown
+            but not selected; not found lines are listed in red.
+
 v1.2.26 (2026-12-15)  Engine v1.3.0 -> v1.3.1: Lite EXE builds again
   Fixed   : AppTemplate engine v1.3.0 -> v1.3.1 (1 file(s) replaced): Build Lite and
             Build-App.cmd make ADUserLookupLite.exe again (1.3.0 failed to compile it).

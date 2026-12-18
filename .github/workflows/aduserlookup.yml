@@ -1,0 +1,21 @@
+# AD User Lookup: tests the offboarding "Paste list" matching in Windows PowerShell 5.1
+# (made-up users, no AD).
+name: ADUserLookup check
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'projects/ADUserLookup/**'
+      - 'tools/Test-ADUserLookup.ps1'
+      - '.github/workflows/aduserlookup.yml'
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Paste list tests (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $PSVersionTable.PSVersion.ToString()
+          & .\tools\Test-ADUserLookup.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

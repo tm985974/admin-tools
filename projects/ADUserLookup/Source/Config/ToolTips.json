@@ -193,6 +193,9 @@
         "2. Remove all group memberships": "Offboarding step 2: remove the account from every group except Domain Users.",
         "3. Move to Disabled OU": "Offboarding step 3: move the account to the Disabled Accounts OU chosen below.",
         "4. Stamp Description with date + admin": "Offboarding step 4: set the description to 'DISABLED <date> by <admin>' plus the note.",
-        "5. Reset password to random value": "Offboarding step 5: set a random password nobody knows."
+        "5. Reset password to random value": "Offboarding step 5: set a random password nobody knows.",
+        "Paste list": "Paste names or accounts (one per line: jdoe, DOMAIN\\jdoe, jdoe@company.com, John Doe, Doe, John) - the matches are shown with the 'Pasted list' filter and selected.",
+        "Find accounts": "Match every pasted line against the loaded user list (no AD query).",
+        "Use these accounts": "Show the matched accounts in the target list (filter 'Pasted list'), the single matches selected. Several matches are shown but not selected."
     }
 }
