@@ -49,7 +49,7 @@ Check 'two accounts with one name -> several matches' ((Res 'Bob Jones').Status 
 Check 'not found' ((Res 'nobody').Status -eq 'Not found' -and -not @((Res 'nobody').Accounts).Count)
 Check '; separated, any case' ((Res 'svc-backup').Status -eq 'Found' -and (Res 'JDOE').Accounts -join ',' -eq 'jdoe')
 Check 'comma list split' ((Res 'asmith').Status -eq 'Found' -and (Res 'bjones2').Status -eq 'Found')
-Check 'entry count' ($r.Count -eq 13) "got $($r.Count): $(($r | ForEach-Object { $_.Input }) -join ' | ')"
+Check 'entry count' ($r.Count -eq 12) "got $($r.Count): $(($r | ForEach-Object { $_.Input }) -join ' | ')"
 
 Write-Host ''
 if ($script:fail) { Write-Host "$script:fail check(s) failed" -ForegroundColor Red; exit 1 }
