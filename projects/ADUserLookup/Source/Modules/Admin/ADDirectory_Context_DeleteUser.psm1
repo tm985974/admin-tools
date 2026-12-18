@@ -87,12 +87,20 @@ function Invoke-DeleteUsers {
     if (-not (Confirm-Action -Title 'Delete User(s)' -Message $msg -ActionLabel 'Delete' -Code $code)) { return $null }
 
     $srvParam = if ($Context -and $Context.TargetDC) { @{ Server = $Context.TargetDC } } else { @{} }
+    # Objects protected from accidental deletion: ask once to untick it (Cancel = skip them)
+    $protect = Invoke-ADUnprotectPrompt -Identity $sams -Type User -Action Delete -Context $Context -SrvParam $srvParam
     $ok = 0; $fail = 0
     $deletedOk     = [System.Collections.Generic.List[string]]::new()
     $recoveryItems = [System.Collections.Generic.List[PSCustomObject]]::new()
     $itemResults   = [System.Collections.Generic.List[PSCustomObject]]::new()
 
     foreach ($sam in $sams) {
+        if ($protect.Skip[([string]$sam).ToLower()]) {
+            Write-OperationLog -Context $Context -Action 'DELETE-USER' -Target $sam -Result 'FAIL' -Detail 'Protected from accidental deletion - skipped'
+            [void]$itemResults.Add([PSCustomObject]@{ Name = $sam; Success = $false; Message = 'Protected from accidental deletion - skipped' })
+            $fail++
+            continue
+        }
         # -- Recovery snapshot FIRST - Get-ADUser/Get-ADPrincipalGroupMembership
         #    only return data while the object still exists. Non-fatal: a
         #    missed snapshot never blocks the deletion below.

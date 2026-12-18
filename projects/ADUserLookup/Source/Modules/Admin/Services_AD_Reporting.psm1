@@ -493,7 +493,73 @@ function Get-PlaceholderValue {
 }
 #endregion
 
+#region -- Protected from accidental deletion ---------------------------------
+# AD refuses to MOVE or DELETE an object whose "Protect object from accidental
+# deletion" box is ticked ("Access is denied"). Get-ADProtectedObjects finds them;
+# Invoke-ADUnprotectPrompt asks once (the command window shows the Set-ADObject
+# lines): Clear protection -> the box is unticked and the action goes on;
+# Cancel -> those objects are skipped, the rest continue. Rename is not affected.
+function Get-ADProtectedObjects {
+    param([string[]]$Identity, [ValidateSet('User', 'Computer', 'Group')] [string]$Type = 'User', [hashtable]$SrvParam = @{})
+    $out = New-Object System.Collections.Generic.List[object]
+    foreach ($id in @($Identity | Where-Object { $_ })) {
+        try {
+            $o = switch ($Type) {
+                'User'     { Get-ADUser     -Identity $id -Properties ProtectedFromAccidentalDeletion @SrvParam -ErrorAction Stop }
+                'Computer' { Get-ADComputer -Identity $id -Properties ProtectedFromAccidentalDeletion @SrvParam -ErrorAction Stop }
+                'Group'    { Get-ADGroup    -Identity $id -Properties ProtectedFromAccidentalDeletion @SrvParam -ErrorAction Stop }
+            }
+            if ($o -and $o.ProtectedFromAccidentalDeletion) { $out.Add([pscustomobject]@{ Identity = [string]$id; DN = [string]$o.DistinguishedName }) }
+        } catch { }   # not found etc.: the action itself reports it
+    }
+    return $out.ToArray()
+}
+
+# Returns @{ Skip = @{ identity = $true } (left protected); Cleared = @{ identity = $true } }.
+function Invoke-ADUnprotectPrompt {
+    param(
+        [string[]]$Identity,
+        [ValidateSet('User', 'Computer', 'Group')] [string]$Type = 'User',
+        [ValidateSet('Move', 'Delete')] [string]$Action = 'Move',
+        [PSCustomObject]$Context,
+        [hashtable]$SrvParam = @{}
+    )
+    $res = @{ Skip = @{}; Cleared = @{} }
+    $prot = @(Get-ADProtectedObjects -Identity $Identity -Type $Type -SrvParam $SrvParam)
+    if (-not $prot.Count) { return $res }
+    $srv = ''
+    if ($Context -and $Context.TargetDC) { $srv = ' -Server ' + (ConvertTo-ADCodeLiteral ([string]$Context.TargetDC)) }
+    $verb = $Action.ToLower()
+    $lines = @("# Protected from accidental deletion - AD refuses to $verb these until the box is unticked:")
+    foreach ($p in $prot) { $lines += 'Set-ADObject -Identity ' + (ConvertTo-ADCodeLiteral $p.DN) + ' -ProtectedFromAccidentalDeletion $false' + $srv }
+    if ($Action -eq 'Move') { $lines += '# after each move the box is ticked again on the moved object (Set-ADObject ... -ProtectedFromAccidentalDeletion $true)' }
+    $names = ($prot | Select-Object -First 15 | ForEach-Object { "  - $($_.Identity)" }) -join "`n"
+    if ($prot.Count -gt 15) { $names += "`n  ... and $($prot.Count - 15) more" }
+    $kind = $Type.ToLower()
+    $msg = "$($prot.Count) $kind(s) have 'Protect object from accidental deletion' ticked, so AD refuses to $verb them:`n`n$names`n`n" +
+           "Untick the protection and $verb them?" + $(if ($Action -eq 'Move') { ' (It is ticked again after the move.)' } else { '' }) +
+           "`nCancel = skip these $($prot.Count); the others go ahead."
+    if (-not (Confirm-Action -Title "Protected from accidental deletion" -Message $msg -ActionLabel 'Untick and continue' -Code ($lines -join "`r`n"))) {
+        foreach ($p in $prot) { $res.Skip[$p.Identity.ToLower()] = $true }
+        return $res
+    }
+    foreach ($p in $prot) {
+        try {
+            Set-ADObject -Identity $p.DN -ProtectedFromAccidentalDeletion $false @SrvParam -ErrorAction Stop
+            $res.Cleared[$p.Identity.ToLower()] = $true
+            Write-OperationLog -Context $Context -Action 'UNPROTECT' -Target $p.Identity -Result 'OK' -Detail "before $verb"
+        } catch {
+            $res.Skip[$p.Identity.ToLower()] = $true
+            Write-OperationLog -Context $Context -Action 'UNPROTECT' -Target $p.Identity -Result 'FAIL' -Detail $_.Exception.Message
+        }
+    }
+    return $res
+}
+#endregion
+
 Export-ModuleMember -Function `
+    Get-ADProtectedObjects, `
+    Invoke-ADUnprotectPrompt, `
     Export-ToCSV, `
     Export-ToHTML, `
     Show-ExportResult, `

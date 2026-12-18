@@ -2,6 +2,14 @@
 # Each update package carries this file with its new section on top, plus the
 # bumped VERSION.txt, so Version History and the archived EXEs line up.
 
+v1.2.28 (2026-12-18)  Protected from accidental deletion: asked, not failed
+  Fixed   : Offboarding "Move to Disabled OU" and Delete user / computer / group (right-
+            click and Batch Delete) failed with "Access is denied" on objects with
+            "Protect object from accidental deletion" ticked. They are now listed in one
+            question (the command window shows the Set-ADObject lines): Untick and
+            continue, or Cancel to skip just those. After an offboarding move the box is
+            ticked again on the moved account. Rename (Naming repair) is not affected.
+
 v1.2.27 (2026-12-18)  Offboarding: paste a list of names or accounts
   Added   : Bulk Operations > Offboard > Paste list...: paste accounts, DOMAIN\sam, UPN /
             e-mail addresses, display names, "First Last" or "Last, First" (one per line,

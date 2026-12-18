@@ -12,13 +12,22 @@ function Invoke-OffboardMoveOU {
     .SYNOPSIS
         Moves the AD account to the target Disabled OU. Returns $true on success.
     #>
-    param([string]$Sam, [string]$TargetOU, [PSCustomObject]$Context, [hashtable]$SrvParam)
+    # -Reprotect: the protection was unticked just before (Invoke-ADUnprotectPrompt) -
+    # tick it again on the moved object.
+    param([string]$Sam, [string]$TargetOU, [PSCustomObject]$Context, [hashtable]$SrvParam, [switch]$Reprotect)
     try {
         $uObj = Get-ADUser -Identity $Sam @SrvParam -ErrorAction Stop
-        Move-ADObject -Identity $uObj.DistinguishedName -TargetPath $TargetOU @SrvParam -ErrorAction Stop
+        $moved = Move-ADObject -Identity $uObj.DistinguishedName -TargetPath $TargetOU @SrvParam -PassThru -ErrorAction Stop
         Write-OperationLog -Context $Context -Action 'OFFBOARD-MOVE' -Target $Sam `
             -Result 'OK' -Detail "TargetOU=$TargetOU"
         UA-Log "  [3/5] Moved to $TargetOU" 'ok'
+        if ($Reprotect) {
+            try {
+                $newDn = if ($moved) { [string]$moved.DistinguishedName } else { [string](Get-ADUser -Identity $Sam @SrvParam -ErrorAction Stop).DistinguishedName }
+                Set-ADObject -Identity $newDn -ProtectedFromAccidentalDeletion $true @SrvParam -ErrorAction Stop
+                UA-Log '        protection from accidental deletion ticked again' 'ok'
+            } catch { UA-Log "        could not tick the protection again: $($_.Exception.Message)" 'warn' }
+        }
         return $true
     } catch {
         Write-OperationLog -Context $Context -Action 'OFFBOARD-MOVE' -Target $Sam `

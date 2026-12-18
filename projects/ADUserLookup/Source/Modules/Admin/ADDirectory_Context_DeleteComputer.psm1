@@ -72,12 +72,20 @@ function Invoke-DeleteComputers {
     if (-not (Confirm-Action -Title 'Delete Computer(s)' -Message $msg -ActionLabel 'Delete' -Code $code)) { return $null }
 
     $srvParam = if ($Context -and $Context.TargetDC) { @{ Server = $Context.TargetDC } } else { @{} }
+    # Objects protected from accidental deletion: ask once to untick it (Cancel = skip them)
+    $protect = Invoke-ADUnprotectPrompt -Identity $names -Type Computer -Action Delete -Context $Context -SrvParam $srvParam
     $ok = 0; $fail = 0
     $deletedOk     = [System.Collections.Generic.List[string]]::new()
     $recoveryItems = [System.Collections.Generic.List[PSCustomObject]]::new()
     $itemResults   = [System.Collections.Generic.List[PSCustomObject]]::new()
 
     foreach ($name in $names) {
+        if ($protect.Skip[([string]$name).ToLower()]) {
+            Write-OperationLog -Context $Context -Action 'DELETE-COMPUTER' -Target $name -Result 'FAIL' -Detail 'Protected from accidental deletion - skipped'
+            [void]$itemResults.Add([PSCustomObject]@{ Name = $name; Success = $false; Message = 'Protected from accidental deletion - skipped' })
+            $fail++
+            continue
+        }
         # -- Recovery snapshot FIRST - Get-ADComputer only returns the DN/OU
         #    while the object still exists. Non-fatal: a missed snapshot
         #    never blocks the deletion below.

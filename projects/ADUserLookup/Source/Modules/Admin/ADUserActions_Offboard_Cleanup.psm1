@@ -174,6 +174,10 @@ function Invoke-Offboard {
 
     if (-not (Confirm-Action -Title 'Run Offboarding' -Message $offboardMsg -ActionLabel 'Run Offboarding' -Code $code)) { return }
 
+    # Accounts protected from accidental deletion cannot be moved: ask once to untick it
+    $protect = @{ Skip = @{}; Cleared = @{} }
+    if ($doMoveOU) { $protect = Invoke-ADUnprotectPrompt -Identity $sams -Type User -Action Move -Context $script:UAContext -SrvParam $srvParam }
+
     $okCount   = 0
     $failCount = 0
     # Per-account outcome lines for the tracking mail body.
@@ -209,7 +213,14 @@ function Invoke-Offboard {
 
         if ($doDisable -and -not (Invoke-OffboardDisable      -Sam $sam -Context $script:UAContext -SrvParam $srvParam)) { $errors++ }
         if ($doGroups  -and -not (Invoke-OffboardStripGroups  -Sam $sam -Context $script:UAContext -SrvParam $srvParam)) { $errors++ }
-        if ($doMoveOU  -and -not (Invoke-OffboardMoveOU       -Sam $sam -TargetOU $disabledOU -Context $script:UAContext -SrvParam $srvParam)) { $errors++ }
+        if ($doMoveOU) {
+            if ($protect.Skip[$sam.ToLower()]) {
+                UA-Log '  [3/5] Not moved: protected from accidental deletion (left as it is)' 'warn'
+                Write-OperationLog -Context $script:UAContext -Action 'OFFBOARD-MOVE' -Target $sam -Result 'FAIL' -Detail 'Protected from accidental deletion - skipped'
+                $errors++
+            }
+            elseif (-not (Invoke-OffboardMoveOU -Sam $sam -TargetOU $disabledOU -Context $script:UAContext -SrvParam $srvParam -Reprotect:([bool]$protect.Cleared[$sam.ToLower()]))) { $errors++ }
+        }
         if ($doStamp   -and -not (Invoke-OffboardStamp        -Sam $sam -Stamp $stamp -Context $script:UAContext -SrvParam $srvParam)) { $errors++ }
         if ($doPwReset -and -not (Invoke-OffboardPwReset      -Sam $sam -Context $script:UAContext -SrvParam $srvParam)) { $errors++ }
 

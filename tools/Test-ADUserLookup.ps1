@@ -51,6 +51,31 @@ Check '; separated, any case' ((Res 'svc-backup').Status -eq 'Found' -and (Res '
 Check 'comma list split' ((Res 'asmith').Status -eq 'Found' -and (Res 'bjones2').Status -eq 'Found')
 Check 'entry count' ($r.Count -eq 12) "got $($r.Count): $(($r | ForEach-Object { $_.Input }) -join ' | ')"
 
+# ---------------- protected from accidental deletion ----------------
+Write-Host 'Protected from accidental deletion'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$text = [IO.File]::ReadAllText((Join-Path $src 'Modules\Admin\Services_AD_Reporting.psm1'))
+New-Module -Name ADReporting -ScriptBlock ([scriptblock]::Create($text)) | Import-Module -Global -Force
+$global:Prot = @{ 'jdoe' = $true; 'asmith' = $false; 'bjones' = $true }
+function global:Get-ADUser { param($Identity, $Properties, $Server, $ErrorAction) if (-not $global:Prot.ContainsKey($Identity)) { throw 'not found' }; [pscustomobject]@{ SamAccountName = $Identity; DistinguishedName = "CN=$Identity,OU=Staff,DC=corp,DC=example,DC=test"; ProtectedFromAccidentalDeletion = $global:Prot[$Identity] } }
+$global:SetCalls = New-Object System.Collections.ArrayList
+function global:Set-ADObject { param($Identity, $ProtectedFromAccidentalDeletion, $Server, $ErrorAction) if ($Identity -like 'CN=bjones,*') { throw 'Access is denied' }; [void]$global:SetCalls.Add("$Identity=$ProtectedFromAccidentalDeletion") }
+function global:Write-OperationLog { param($Context, $Action, $Target, $Result, $Detail) }
+$global:Answer = $true; $global:Shown = ''
+function global:Confirm-AppCommand { param($App, $Title, $Code, $Summary, $RunLabel, $Kind, [switch]$Always) $global:Shown = $Code; return $global:Answer }
+
+$p = @(Get-ADProtectedObjects -Identity @('jdoe', 'asmith', 'bjones', 'ghost') -Type User)
+Check 'protected ones found (not found ignored)' ((($p | ForEach-Object { $_.Identity }) -join ',') -eq 'jdoe,bjones')
+$r = Invoke-ADUnprotectPrompt -Identity @('jdoe', 'asmith', 'bjones') -Type User -Action Move
+Check 'Yes: protection cleared, a failed clear is skipped' ($r.Cleared['jdoe'] -and -not $r.Cleared['bjones'] -and $r.Skip['bjones'] -and -not $r.Skip['asmith'] -and -not $r.Skip['jdoe'])
+Check 'command window shows Set-ADObject ... $false' ($global:Shown.Contains("Set-ADObject -Identity 'CN=jdoe,OU=Staff,DC=corp,DC=example,DC=test' -ProtectedFromAccidentalDeletion `$false") -and $global:Shown.Contains('ticked again'))
+$global:Answer = $false; $global:SetCalls.Clear()
+$r = Invoke-ADUnprotectPrompt -Identity @('jdoe', 'asmith') -Type User -Action Delete
+Check 'Cancel: protected ones skipped, nothing changed' ($r.Skip['jdoe'] -and -not $r.Skip['asmith'] -and -not $r.Cleared.Count -and -not $global:SetCalls.Count)
+$global:Shown = ''
+$r = Invoke-ADUnprotectPrompt -Identity @('asmith') -Type User -Action Delete
+Check 'nothing protected: no question asked' (-not $global:Shown -and -not $r.Skip.Count)
+
 Write-Host ''
 if ($script:fail) { Write-Host "$script:fail check(s) failed" -ForegroundColor Red; exit 1 }
 Write-Host 'All checks passed.'

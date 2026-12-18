@@ -74,12 +74,20 @@ function Invoke-DeleteGroups {
     if (-not (Confirm-Action -Title 'Delete Group(s)' -Message $msg -ActionLabel 'Delete' -Code $code)) { return $null }
 
     $srvParam = if ($Context -and $Context.TargetDC) { @{ Server = $Context.TargetDC } } else { @{} }
+    # Objects protected from accidental deletion: ask once to untick it (Cancel = skip them)
+    $protect = Invoke-ADUnprotectPrompt -Identity $names -Type Group -Action Delete -Context $Context -SrvParam $srvParam
     $ok = 0; $fail = 0
     $deletedOk     = [System.Collections.Generic.List[string]]::new()
     $recoveryItems = [System.Collections.Generic.List[PSCustomObject]]::new()
     $itemResults   = [System.Collections.Generic.List[PSCustomObject]]::new()
 
     foreach ($name in $names) {
+        if ($protect.Skip[([string]$name).ToLower()]) {
+            Write-OperationLog -Context $Context -Action 'DELETE-GROUP' -Target $name -Result 'FAIL' -Detail 'Protected from accidental deletion - skipped'
+            [void]$itemResults.Add([PSCustomObject]@{ Name = $name; Success = $false; Message = 'Protected from accidental deletion - skipped' })
+            $fail++
+            continue
+        }
         # -- Recovery snapshot FIRST - Get-ADGroup/Get-ADGroupMember only
         #    return data while the group still exists. Non-fatal: a missed
         #    snapshot never blocks the deletion below.
